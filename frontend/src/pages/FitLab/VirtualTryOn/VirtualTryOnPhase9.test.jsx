@@ -126,4 +126,34 @@ describe('KD-XX Level 3 — 3-Piece Full Look Frontend UI', () => {
     expect(screen.getByTestId('vto-result-footwear-badge')).toBeInTheDocument();
     expect(screen.getByText(/Full Look 3 Món \(Kèm Giày\)/i)).toBeInTheDocument();
   });
+
+  it('04. displays smart Top -> Skirt notice when a skirt is selected in Full Outfit bottom slot', async () => {
+    const skirtProduct = {
+      _id: 'skirt-202',
+      name: "WOMEN'S CROC EMBOSSED MIDI SKIRT",
+      category: 'women',
+      taxonomy: { domain: 'clothing', subCategory: 'skirts', filterGroup: 'bottoms' }
+    };
+
+    render(
+      <ProductSelector
+        selectedProduct={null}
+        onSelectProduct={jest.fn()}
+        tryOnMode="full_outfit"
+        fullOutfitSlots={{
+          top: { product: mockProductsList[0] },
+          bottom: { product: skirtProduct },
+          footwear: null
+        }}
+        tuckStyle="untucked"
+      />
+    );
+
+    expect(screen.getByTestId('vto-skirt-order-notice')).toBeInTheDocument();
+    expect(screen.getByTestId('vto-skirt-order-notice')).toHaveTextContent(/Áo trước → Chân váy sau/i);
+
+    await waitFor(() => {
+      expect(screen.getByText('AMIRI MA-1 Leather Sneakers')).toBeInTheDocument();
+    });
+  });
 });

@@ -178,6 +178,8 @@ export default function PhotoUploader({
               src={buildAssetUrl(uploadedPhoto.previewUrl)}
               alt="User Try-On Preview"
               className="vto-preview-img"
+              data-anywear-ignore="true"
+              data-no-tryon="true"
             />
             <div className="vto-scan-line" />
 

@@ -190,6 +190,11 @@ export default function ProductSelector({
     k => topCategoryStr.includes(k) || topNameStr.includes(k)
   );
 
+  const bottomProduct = fullOutfitSlots?.bottom?.product;
+  const bottomSubStr = String(bottomProduct?.taxonomy?.subCategory || bottomProduct?.subCategory || '').toLowerCase();
+  const bottomNameStr = String(bottomProduct?.name || '').toLowerCase();
+  const isSkirtBottom = bottomSubStr === 'skirts' || /\b(skirt|chân váy)\b/i.test(bottomNameStr);
+
   const handleCardClick = (prod, cardSupport) => {
     const defVariant = getDefaultVariant(prod);
     if (!isFullOutfitMode) {
@@ -351,6 +356,15 @@ export default function ProductSelector({
               className="text-[10px] text-amber-300/80 italic flex items-center gap-1"
             >
               <span>ℹ️ Áo khoác / Hoodie tự động được áp dụng thả ngoài để giữ trọn vẹn phom dáng thời trang.</span>
+            </div>
+          )}
+
+          {isSkirtBottom && (
+            <div
+              data-testid="vto-skirt-order-notice"
+              className="text-[10px] text-purple-200/90 italic flex items-center gap-1"
+            >
+              <span>✨ Phối cùng Chân váy: Hệ thống tự động xử lý Áo trước → Chân váy sau để giữ trọn chiều dài &amp; phom váy chuẩn xác.</span>
             </div>
           )}
 

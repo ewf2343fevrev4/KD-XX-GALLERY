@@ -122,4 +122,31 @@ describe('KD-XX Level 3 — 3-Piece Full Look (Top + Bottom + Footwear)', () => 
       err => err.code === 'FULL_OUTFIT_ACCESSORIES_LOCKED'
     );
   });
+
+  it('05. Skirt Full Look (Jacket/Hoodie + Midi Skirt + Sneakers) always orders TOP (0) -> SKIRT (1) -> FOOTWEAR (2)', () => {
+    const midiSkirt = {
+      product: { _id: 'skirt-202', name: "WOMEN'S CROC EMBOSSED MIDI SKIRT" },
+      taxonomy: { domain: 'clothing', subCategory: 'skirts', filterGroup: 'bottoms' },
+      intelligence: { verificationStatus: 'VERIFIED' },
+      productImageUrl: 'https://cdn.example.com/skirt.jpg'
+    };
+
+    const result = fullOutfitValidator.validateFullOutfitSelection(
+      [midiSkirt, topJacket, footwearSneakers],
+      { tuckStyle: 'untucked' }
+    );
+
+    assert.equal(result.creditsCost, 3);
+    assert.equal(result.hasSkirt, true);
+    assert.equal(result.orderedSteps.length, 3);
+    assert.equal(result.orderedSteps[0].slot, 'TOP');
+    assert.equal(result.orderedSteps[0].stepOrder, 0);
+    assert.equal(result.orderedSteps[0].tuckRole, 'base_top_for_skirt');
+    assert.equal(result.orderedSteps[1].slot, 'BOTTOM');
+    assert.equal(result.orderedSteps[1].stepOrder, 1);
+    assert.equal(result.orderedSteps[1].tuckRole, 'draping_skirt');
+    assert.equal(result.orderedSteps[2].slot, 'FOOTWEAR');
+    assert.equal(result.orderedSteps[2].stepOrder, 2);
+    assert.match(result.tuckNotes, /Chân váy/i);
+  });
 });

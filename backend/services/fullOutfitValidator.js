@@ -160,6 +160,7 @@ function validateFullOutfitSelection(itemEntries = [], options = {}) {
   const bottom = bottoms[0];
   const footwear = footwears.length === 1 ? footwears[0] : null;
   const requestedTuck = String(options.tuckStyle || 'untucked').toLowerCase();
+  const isSkirtBottom = String(bottom.taxonomy?.subCategory || '').toLowerCase() === 'skirts';
 
   // If the top is an outer layer (jacket, outerwear, hoodie), tucking in is unnatural & disallowed
   const isOuter = top.isOuterLayer;
@@ -172,14 +173,25 @@ function validateFullOutfitSelection(itemEntries = [], options = {}) {
   }
 
   let orderedSteps;
-  if (resolvedTuck === 'tucked') {
+  if (isSkirtBottom) {
+    // CRITICAL VTO FIX FOR SKIRTS (Midi / Mini / Maxi Skirts):
+    // Always run TOP first (Step 0) -> SKIRT second (Step 1).
+    // Running TOP after SKIRT causes VTON garment parsers (especially when the source photo wears a one-piece dress
+    // or when the top is a hoodie/jacket) to classify top+skirt as a single dress and wipe out the skirt completely.
+    orderedSteps = [
+      { ...top, stepOrder: 0, tuckRole: resolvedTuck === 'tucked' ? 'inner_tucked' : 'base_top_for_skirt' },
+      { ...bottom, stepOrder: 1, tuckRole: resolvedTuck === 'tucked' ? 'outer_waistband' : 'draping_skirt' }
+    ];
+    const skirtNote = `Phối cùng Chân váy ("${bottom.product?.name || 'Skirt'}"): Tự động xử lý Áo trước (Bước 1) → Chân váy sau (Bước 2) để giữ trọn chiều dài và phom váy.`;
+    tuckNotes = tuckNotes ? `${tuckNotes} ${skirtNote}` : skirtNote;
+  } else if (resolvedTuck === 'tucked') {
     // Sơ vin / Đóng thùng: Mặc ÁO trước (Step 0) -> Quần cạp đè lên sau (Step 1)
     orderedSteps = [
       { ...top, stepOrder: 0, tuckRole: 'inner_tucked' },
       { ...bottom, stepOrder: 1, tuckRole: 'outer_waistband' }
     ];
   } else {
-    // Thả áo ngoài (Mặc định): Mặc QUẦN trước (Step 0) -> Áo phủ ra ngoài (Step 1)
+    // Thả áo ngoài (Mặc định cho Quần): Mặc QUẦN trước (Step 0) -> Áo phủ ra ngoài (Step 1)
     orderedSteps = [
       { ...bottom, stepOrder: 0, tuckRole: 'base_bottom' },
       { ...top, stepOrder: 1, tuckRole: 'draping_top' }
@@ -200,7 +212,8 @@ function validateFullOutfitSelection(itemEntries = [], options = {}) {
     creditsCost: footwear ? 3 : 2,
     tuckStyle: resolvedTuck,
     tuckNotes,
-    hasFootwear: Boolean(footwear)
+    hasFootwear: Boolean(footwear),
+    hasSkirt: isSkirtBottom
   };
 }
 

@@ -574,7 +574,7 @@ class TryOnQueueService {
     }
 
     // 4. Validate Full Outfit slot combination, DRESS exclusion, FOOTWEAR/ACCESSORIES lock & step ordering
-    const { orderedSteps, creditsCost, tuckStyle: resolvedTuck, tuckNotes } = fullOutfitValidator.validateFullOutfitSelection(enrichedEntries, { tuckStyle });
+    const { orderedSteps, creditsCost, tuckStyle: resolvedTuck, tuckNotes, hasSkirt } = fullOutfitValidator.validateFullOutfitSelection(enrichedEntries, { tuckStyle });
 
     // Ensure every resolved step is backed by an active non-retired provider via Registry
     for (const step of orderedSteps) {
@@ -706,9 +706,11 @@ class TryOnQueueService {
       ...(topStep.productSnapshot?.knownLimitations || []),
       ...(bottomStep.productSnapshot?.knownLimitations || []),
       ...(footwearStep?.productSnapshot?.knownLimitations || []),
-      resolvedTuck === 'tucked'
-        ? 'Full Outfit sơ vin (Tuck-in): Xử lý tuần tự Áo -> Quần để cạp quần ôm trọn vạt áo.'
-        : 'Full Outfit thả áo (Untucked): Xử lý tuần tự Quần -> Áo để vạt áo rủ tự nhiên ngoài quần.',
+      hasSkirt
+        ? 'Full Outfit phối Chân váy (Skirt): Xử lý tuần tự Áo -> Chân váy để tách dáng sạch và giữ trọn chiều dài/phom chân váy.'
+        : resolvedTuck === 'tucked'
+          ? 'Full Outfit sơ vin (Tuck-in): Xử lý tuần tự Áo -> Quần để cạp quần ôm trọn vạt áo.'
+          : 'Full Outfit thả áo (Untucked): Xử lý tuần tự Quần -> Áo để vạt áo rủ tự nhiên ngoài quần.',
       ...(footwearStep ? ['Full Look 3 món: Tích hợp Giày lên bàn chân chuẩn phom đứng ở bước cuối.'] : [])
     ]));
 
