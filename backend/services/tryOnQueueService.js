@@ -1004,15 +1004,23 @@ class TryOnQueueService {
         throw resErr;
       }
 
-      // 1. Load person image via secure storage service & preprocess purely in memory (never mutates original)
-      const { buffer: personBuffer } = await this.storageService.getImageBuffer(job.personImageAsset, job.user, true);
-      const personPrepared = await this.imageService.preprocessForTryOn(personBuffer);
-
-      // 2. Load & preprocess product image safely via SSRF guard + 7MB Base64 limit
-      const rawProductBuffer = await this.fetchProductImageBuffer(job.productImageUrl);
-      const productPrepared = await this.imageService.preprocessForTryOn(rawProductBuffer);
-      const productBuffer = productPrepared.buffer;
-      const productBase64 = productPrepared.base64;
+      // 1 & 2. Load and prepare person & product images in parallel (HD canvas in memory, never mutates original)
+      // Vertex AI virtual-try-on-001 outputs at the exact resolution of personImage; upscaling small uploads (< 1280px)
+      // lets the model synthesize garment textures, embroidery, logos, and fur details at 4x pixel density.
+      const [{ buffer: personBuffer }, productBuffer] = await Promise.all([
+        this.storageService.getImageBuffer(job.personImageAsset, job.user, true),
+        this.fetchProductImageBuffer(job.productImageUrl, {
+          preprocessOptions: {
+            minTargetDimension: 900,
+            maxUpscaleFactor: 2.0
+          }
+        })
+      ]);
+      const personPrepared = await this.imageService.preprocessForTryOn(personBuffer, {
+        minTargetDimension: 1280,
+        maxUpscaleFactor: 2.2
+      });
+      const productBase64 = productBuffer.toString('base64');
 
       // 3. Persist correlation ID & pre-dispatch timestamp BEFORE external AI call
       const clientRequestId = providerAdapter.generateRequestId(job._id);
@@ -1071,16 +1079,19 @@ class TryOnQueueService {
         productContext: executionProductContext
       });
 
-      // 5. Save result image to private storage
+      // 5. Preserve native Google Cloud Vertex AI lossless output cleanly.
+      // Legacy heuristic pixel overlays (blind 0-30% head paste, 512x512 feet distortion, and lossy JPEG sharpening)
+      // visibly degrade collars/shoulders and add sharpening halos; keep disabled unless explicitly opted in.
       let resultBuffer = Buffer.from(tryOnResult.resultBase64, 'base64');
+      const enableLegacyPostProcess = process.env.TRYON_ENABLE_LEGACY_POSTPROCESS === 'true';
 
-      // KD-XX Level 3.5: Feet ROI Zoom & Local Footwear Fidelity Enhancement for Single Item
+      // Optional legacy Level 3.5: Feet ROI Zoom & Local Footwear Fidelity Enhancement (opt-in only)
       const isFootwearJob = job.productSnapshot?.normalizedDomain === 'footwear' ||
         ['shoes', 'footwear', 'sneakers', 'boots', 'loafers', 'sandals'].includes(String(job.category || '').toLowerCase());
-      if (isFootwearJob && this.footwearEnhancer) {
+      if (enableLegacyPostProcess && isFootwearJob && this.footwearEnhancer) {
         try {
           const enhancedResult = await this.footwearEnhancer.enhanceFootwearFidelity({
-            fullBodyBuffer: personPrepared.buffer || resultBuffer,
+            fullBodyBuffer: resultBuffer,
             stepResultBuffer: resultBuffer,
             productBuffer,
             poseAnalysis: job.poseAnalysis || null
@@ -1093,8 +1104,8 @@ class TryOnQueueService {
         }
       }
 
-      // KD-XX Level 4: Face & Skin Identity Preservation + Super-Resolution Clarity (Single Item)
-      if (this.faceIdentity && personPrepared?.buffer) {
+      // Level 4: Preserve native Vertex AI face/garment fidelity by default (no blind ROI paste over collars)
+      if (enableLegacyPostProcess && this.faceIdentity && personPrepared?.buffer) {
         try {
           const faceResult = await this.faceIdentity.preserveIdentityAndEnhance({
             originalBuffer: personPrepared.buffer,
@@ -1112,6 +1123,13 @@ class TryOnQueueService {
         } catch (faceErr) {
           console.warn(`[FaceIdentity:SingleItem] Fallback to raw output: ${faceErr.message}`);
         }
+      } else {
+        job.faceIdentityTelemetry = {
+          mode: 'VERTEX_NATIVE_IDENTITY_PRESERVATION',
+          faceLockApplied: false,
+          superResolutionApplied: false,
+          completedAt: new Date().toISOString()
+        };
       }
 
       // KD-XX Level 5: AI Body Measurement & Size Recommendation Engine (Single Item)
@@ -1135,12 +1153,16 @@ class TryOnQueueService {
         }
       }
 
+      const resultSig = inspectImageBufferSignature(resultBuffer);
+      const resultMimeType = resultSig?.detectedMime === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+      const resultExt = resultMimeType === 'image/jpeg' ? 'jpg' : 'png';
+
       const resultAsset = await this.storageService.saveImage({
         userId: job.user,
         buffer: resultBuffer,
-        mimeType: 'image/png',
+        mimeType: resultMimeType,
         type: 'tryon_result',
-        originalFilename: `tryon_${job.productName || 'kdxx'}.png`
+        originalFilename: `tryon_${job.productName || 'kdxx'}.${resultExt}`
       });
 
       // 6. Commit reserved credit strictly once
@@ -1363,7 +1385,10 @@ class TryOnQueueService {
       }
 
       const { buffer: originalRawBuffer } = await this.storageService.getImageBuffer(job.personImageAsset, job.user, true);
-      const originalPrepared = await this.imageService.preprocessForTryOn(originalRawBuffer);
+      const originalPrepared = await this.imageService.preprocessForTryOn(originalRawBuffer, {
+        minTargetDimension: 1280,
+        maxUpscaleFactor: 2.2
+      });
 
       let currentPersonBuffer = originalPrepared.buffer;
       let currentPersonBase64 = originalPrepared.base64;
@@ -1416,10 +1441,13 @@ class TryOnQueueService {
           });
         }
 
-        const rawProductBuffer = await this.fetchProductImageBuffer(item.productImageUrl);
-        const productPrepared = await this.imageService.preprocessForTryOn(rawProductBuffer);
-        const productBuffer = productPrepared.buffer;
-        const productBase64 = productPrepared.base64;
+        const productBuffer = await this.fetchProductImageBuffer(item.productImageUrl, {
+          preprocessOptions: {
+            minTargetDimension: 900,
+            maxUpscaleFactor: 2.0
+          }
+        });
+        const productBase64 = productBuffer.toString('base64');
 
         const stepClientRequestId = typeof currentProviderAdapter.generateRequestId === 'function'
           ? currentProviderAdapter.generateRequestId(`${job._id}_step${i}`)
@@ -1475,12 +1503,13 @@ class TryOnQueueService {
         });
 
         let stepOutputBuffer = Buffer.from(stepResult.resultBase64, 'base64');
+        const enableLegacyPostProcess = process.env.TRYON_ENABLE_LEGACY_POSTPROCESS === 'true';
 
-        // KD-XX Level 3.5: Feet ROI Zoom & Local Footwear Fidelity Enhancement
-        if (item.slot === 'FOOTWEAR' && this.footwearEnhancer) {
+        // Optional legacy Level 3.5: Feet ROI Zoom & Local Footwear Fidelity Enhancement (opt-in only)
+        if (enableLegacyPostProcess && item.slot === 'FOOTWEAR' && this.footwearEnhancer) {
           try {
             const enhancedResult = await this.footwearEnhancer.enhanceFootwearFidelity({
-              fullBodyBuffer: currentPersonBuffer || stepOutputBuffer,
+              fullBodyBuffer: stepOutputBuffer,
               stepResultBuffer: stepOutputBuffer,
               productBuffer,
               poseAnalysis: job.poseAnalysis || null
@@ -1497,14 +1526,48 @@ class TryOnQueueService {
           }
         }
         const isFinalStep = i === job.outfitItems.length - 1;
+
+        if (isFinalStep) {
+          if (enableLegacyPostProcess && this.faceIdentity && originalPrepared?.buffer) {
+            try {
+              const faceResult = await this.faceIdentity.preserveIdentityAndEnhance({
+                originalBuffer: originalPrepared.buffer,
+                fittedBuffer: stepOutputBuffer,
+                options: {
+                  enableFaceLock: true,
+                  enableSuperResolution: true,
+                  poseAnalysis: job.poseAnalysis || null
+                }
+              });
+              if (faceResult?.enhancedBuffer) {
+                stepOutputBuffer = faceResult.enhancedBuffer;
+                job.faceIdentityTelemetry = faceResult.telemetry;
+              }
+            } catch (faceErr) {
+              console.warn(`[FaceIdentity:FullOutfit] Fallback: ${faceErr.message}`);
+            }
+          } else {
+            job.faceIdentityTelemetry = {
+              mode: 'VERTEX_NATIVE_IDENTITY_PRESERVATION',
+              faceLockApplied: false,
+              superResolutionApplied: false,
+              completedAt: new Date().toISOString()
+            };
+          }
+        }
+
+        const stepSig = inspectImageBufferSignature(stepOutputBuffer);
+        const stepMimeType = stepSig?.detectedMime === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+        const stepExt = stepMimeType === 'image/jpeg' ? 'jpg' : 'png';
+
         const savedAsset = await this.storageService.saveImage({
           userId: job.user,
           buffer: stepOutputBuffer,
-          mimeType: 'image/png',
+          mimeType: stepMimeType,
           type: isFinalStep ? 'tryon_result' : 'tryon_intermediate',
           originalFilename: isFinalStep
-            ? `tryon_fulloutfit_${job._id}.png`
-            : `tryon_step${i + 1}_${item.slot.toLowerCase()}_${job._id}.png`
+            ? `tryon_fulloutfit_${job._id}.${stepExt}`
+            : `tryon_step${i + 1}_${item.slot.toLowerCase()}_${job._id}.${stepExt}`
         });
 
         const stepCostUsd = stepResult.estimatedCostUsd ?? currentProviderAdapter.estimateCost({ sampleCount: 1 })?.estimatedTotalUsd ?? 0;
@@ -1537,26 +1600,6 @@ class TryOnQueueService {
           currentPersonBase64 = nextPrepared.base64;
           currentInputAssetId = savedAsset._id;
         } else {
-          // KD-XX Level 4: Final Face Identity Preservation & Super-Resolution (Full Outfit)
-          if (this.faceIdentity && originalPrepared?.buffer) {
-            try {
-              const faceResult = await this.faceIdentity.preserveIdentityAndEnhance({
-                originalBuffer: originalPrepared.buffer,
-                fittedBuffer: stepOutputBuffer,
-                options: {
-                  enableFaceLock: true,
-                  enableSuperResolution: true,
-                  poseAnalysis: job.poseAnalysis || null
-                }
-              });
-              if (faceResult?.enhancedBuffer) {
-                stepOutputBuffer = faceResult.enhancedBuffer;
-                job.faceIdentityTelemetry = faceResult.telemetry;
-              }
-            } catch (faceErr) {
-              console.warn(`[FaceIdentity:FullOutfit] Fallback: ${faceErr.message}`);
-            }
-          }
           finalResultBuffer = stepOutputBuffer;
           job.resultImageAsset = savedAsset._id;
         }

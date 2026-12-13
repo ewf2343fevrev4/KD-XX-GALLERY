@@ -164,4 +164,26 @@ describe('KD-XX Level 5 — AI Body Measurement & Size Recommendation UI', () =>
       expect.stringContaining('SỐ ĐO CƠ THỂ & SIZE ĐỀ XUẤT KD-XX')
     );
   });
+
+  it('05. renders pixel-aligned clip-path split comparison slider without squishing original image', () => {
+    render(
+      <TryOnResultView
+        originalPhotoUrl="/images/orig.png"
+        resultPhotoUrl="/images/res.png"
+        mode="SINGLE_ITEM"
+        product={{ name: 'BONES CAMO HOODIE DOWN JACKET' }}
+        onReset={jest.fn()}
+        onDeleteAsset={jest.fn()}
+        assetId="asset-res-split"
+      />
+    );
+
+    const overlayImg = screen.getByTestId('vto-split-original-img');
+    expect(overlayImg.style.clipPath).toBe('inset(0 50% 0 0)');
+
+    const range = screen.getByRole('slider', { name: /Thanh trượt so sánh/i });
+    fireEvent.change(range, { target: { value: '28' } });
+
+    expect(overlayImg.style.clipPath).toBe('inset(0 72% 0 0)');
+  });
 });

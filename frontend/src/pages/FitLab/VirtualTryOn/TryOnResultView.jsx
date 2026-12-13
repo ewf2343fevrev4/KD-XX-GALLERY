@@ -44,19 +44,21 @@ export default function TryOnResultView({
   }, [resultPhotoUrl]);
 
   const handleDownload = async () => {
+    const downloadUrl = currentResultUrl || resultPhotoUrl;
     try {
-      const res = await fetch(resultPhotoUrl);
+      const res = await fetch(downloadUrl);
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `kdxx-tryon-${product?.name ? product.name.replace(/\s+/g, '-').toLowerCase() : 'result'}.png`;
+      const ext = blob.type === 'image/jpeg' ? 'jpg' : 'png';
+      a.download = `kdxx-tryon-${product?.name ? product.name.replace(/\s+/g, '-').toLowerCase() : 'result'}.${ext}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch (e) {
-      window.open(resultPhotoUrl, '_blank');
+      window.open(downloadUrl, '_blank');
     }
   };
 
@@ -185,62 +187,82 @@ export default function TryOnResultView({
         <div className="vto-result-viewports">
           <div className="vto-result-card">
             <span className="vto-result-tag-badge">Ảnh Gốc Ban Đầu</span>
-            <img src={originalPhotoUrl} alt="Original" className="vto-result-img" />
-          </div>
-          <div className="vto-result-card">
-            <span className="vto-result-tag-badge ai">KD-XX Virtual Try-On</span>
-            <img src={currentResultUrl || resultPhotoUrl} alt="AI Result" className="vto-result-img" />
-          </div>
-        </div>
-      ) : (
-        <div className="relative rounded-2xl overflow-hidden bg-black border border-white/10 select-none max-w-2xl mx-auto w-full aspect-[3/4] max-h-[620px]">
-          {/* Background: AI Result */}
-          <img
-            src={currentResultUrl || resultPhotoUrl}
-            alt="AI Result"
-            className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-          />
-
-          {/* Foreground: Original Photo (Clipped) */}
-          <div
-            className="absolute inset-0 overflow-hidden"
-            style={{ width: `${sliderPosition}%` }}
-          >
             <img
               src={originalPhotoUrl}
               alt="Original"
-              className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-              style={{ width: '100%', maxWidth: 'none' }}
+              className="vto-result-img"
+              data-anywear-ignore="true"
+              data-no-tryon="true"
             />
           </div>
-
-          {/* Slider Line & Handle */}
-          <div
-            className="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_12px_#ffffff] cursor-ew-resize flex items-center justify-center z-10"
-            style={{ left: `${sliderPosition}%` }}
-          >
-            <div className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center text-[10px] font-black shadow-lg">
-              ↔
-            </div>
+          <div className="vto-result-card">
+            <span className="vto-result-tag-badge ai">KD-XX Virtual Try-On</span>
+            <img
+              src={currentResultUrl || resultPhotoUrl}
+              alt="AI Result"
+              className="vto-result-img"
+              data-anywear-ignore="true"
+              data-no-tryon="true"
+            />
           </div>
+        </div>
+      ) : (
+        <div className="vto-split-stage-wrap">
+          <div className="vto-split-stage" data-testid="vto-split-compare-stage">
+            {/* Base layer: AI Result defines exact frame aspect ratio with zero black pillarboxes */}
+            <img
+              src={currentResultUrl || resultPhotoUrl}
+              alt="AI Result"
+              className="vto-split-img-base"
+              draggable={false}
+              data-anywear-ignore="true"
+              data-no-tryon="true"
+            />
 
-          {/* Range Slider for drag */}
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={sliderPosition}
-            onChange={(e) => setSliderPosition(Number(e.target.value))}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-20"
-          />
+            {/* Foreground layer: Original Photo kept at identical full dimensions and sliced cleanly via clip-path */}
+            <img
+              src={originalPhotoUrl}
+              alt="Original"
+              className="vto-split-img-overlay"
+              data-testid="vto-split-original-img"
+              style={{
+                clipPath: `inset(0 ${100 - sliderPosition}% 0 0)`,
+                WebkitClipPath: `inset(0 ${100 - sliderPosition}% 0 0)`
+              }}
+              draggable={false}
+              data-anywear-ignore="true"
+              data-no-tryon="true"
+            />
 
-          {/* Labels */}
-          <span className="absolute bottom-4 left-4 z-10 px-3 py-1 rounded-full bg-black/70 backdrop-blur-md text-[10px] font-bold text-white uppercase tracking-wider border border-white/10">
-            Ảnh Gốc
-          </span>
-          <span className="absolute bottom-4 right-4 z-10 px-3 py-1 rounded-full bg-purple-950/80 backdrop-blur-md text-[10px] font-bold text-purple-200 uppercase tracking-wider border border-purple-500/40">
-            KD-XX Try-On
-          </span>
+            {/* Slider Line & Centered Circular Handle */}
+            <div
+              className="vto-split-divider"
+              style={{ left: `${sliderPosition}%` }}
+            >
+              <div className="vto-split-handle" aria-hidden="true">
+                ↔
+              </div>
+            </div>
+
+            {/* Range Slider for drag */}
+            <input
+              type="range"
+              aria-label="Thanh trượt so sánh ảnh gốc và ảnh thử đồ"
+              min="0"
+              max="100"
+              value={sliderPosition}
+              onChange={(e) => setSliderPosition(Number(e.target.value))}
+              className="vto-split-range"
+            />
+
+            {/* Labels */}
+            <span className="vto-split-badge vto-split-badge-left">
+              Ảnh Gốc
+            </span>
+            <span className="vto-split-badge vto-split-badge-right">
+              KD-XX Try-On
+            </span>
+          </div>
         </div>
       )}
 

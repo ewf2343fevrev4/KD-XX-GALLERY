@@ -143,8 +143,27 @@ class FaceIdentityService {
       throw new Error('Thiếu dữ liệu buffer khi thực hiện Face Identity Lock.');
     }
 
-    // 1. Extract real face from original photo
-    const realHeadPng = await this.extractHeadROI(originalBuffer, headRoi);
+    // Align originalBuffer dimensions to fittedBodyBuffer so ROI extraction never misaligns
+    const [origMeta, fittedMeta] = await Promise.all([
+      sharp(originalBuffer).metadata(),
+      sharp(fittedBodyBuffer).metadata()
+    ]);
+
+    let alignedOriginal = originalBuffer;
+    if (
+      fittedMeta.width &&
+      fittedMeta.height &&
+      (origMeta.width !== fittedMeta.width || origMeta.height !== fittedMeta.height)
+    ) {
+      alignedOriginal = await sharp(originalBuffer)
+        .rotate()
+        .resize(fittedMeta.width, fittedMeta.height, { fit: 'cover' })
+        .png()
+        .toBuffer();
+    }
+
+    // 1. Extract real face from dimension-aligned original photo
+    const realHeadPng = await this.extractHeadROI(alignedOriginal, headRoi);
 
     // 2. Generate neckline transition mask
     const maskRaw = this.createNecklineFeatherMaskBuffer(headRoi.width, headRoi.height);

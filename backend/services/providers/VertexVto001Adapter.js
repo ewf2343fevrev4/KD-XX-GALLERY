@@ -58,7 +58,11 @@ class VertexVto001Adapter extends TryOnProviderAdapter {
     });
     this.projectId = options.projectId || process.env.GCP_PROJECT_ID || 'kdxx-tryon';
     this.location = location;
-    this.timeoutMs = options.timeoutMs || parseInt(process.env.GCP_TRYON_TIMEOUT_MS, 10) || 55000;
+    this.timeoutMs = options.timeoutMs || parseInt(process.env.GCP_TRYON_TIMEOUT_MS, 10) || 75000;
+    const rawBaseSteps = options.baseSteps ?? parseInt(process.env.GCP_TRYON_BASE_STEPS, 10);
+    this.baseSteps = Number.isFinite(rawBaseSteps)
+      ? Math.max(20, Math.min(64, rawBaseSteps))
+      : 50;
     this.authService = options.authService || tryOnAuthService;
     this.fetchImpl = options.fetchImpl || null;
   }
@@ -191,7 +195,13 @@ class VertexVto001Adapter extends TryOnProviderAdapter {
   /**
    * Build the exact request JSON conforming to Google Vertex AI virtual-try-on-001
    */
-  buildPredictRequestBody({ personBase64, productBase64, sampleCount = 1 }) {
+  buildPredictRequestBody({
+    personBase64,
+    productBase64,
+    sampleCount = 1,
+    baseSteps = this.baseSteps,
+    useMinimalParameters = false
+  }) {
     const cleanPerson = this.sanitizeBase64(personBase64);
     const cleanProduct = this.sanitizeBase64(productBase64);
 
@@ -207,6 +217,20 @@ class VertexVto001Adapter extends TryOnProviderAdapter {
       err.code = 'INVALID_PRODUCT_IMAGE';
       err.statusCode = 400;
       throw err;
+    }
+
+    const parameters = {
+      sampleCount: Math.max(1, Math.min(Number(sampleCount) || 1, 4))
+    };
+
+    if (!useMinimalParameters) {
+      const numericSteps = Number(baseSteps);
+      if (Number.isFinite(numericSteps) && numericSteps > 0) {
+        parameters.baseSteps = Math.max(20, Math.min(64, Math.round(numericSteps)));
+      }
+      parameters.outputOptions = {
+        mimeType: 'image/png'
+      };
     }
 
     return {
@@ -226,9 +250,7 @@ class VertexVto001Adapter extends TryOnProviderAdapter {
           ]
         }
       ],
-      parameters: {
-        sampleCount: Math.max(1, Math.min(Number(sampleCount) || 1, 4))
-      }
+      parameters
     };
   }
 
@@ -287,7 +309,7 @@ class VertexVto001Adapter extends TryOnProviderAdapter {
     }
 
     const contextAdaptation = this.adaptProductContext(productContext);
-    const requestBody = this.buildPredictRequestBody({ personBase64, productBase64, sampleCount });
+    let requestBody = this.buildPredictRequestBody({ personBase64, productBase64, sampleCount });
     const activeAuth = authService || this.authService;
     const activeFetch = fetchImpl || this.fetchImpl || global.fetch;
 
@@ -303,34 +325,63 @@ class VertexVto001Adapter extends TryOnProviderAdapter {
     const startTime = Date.now();
     const correlationId = clientRequestId || this.generateRequestId();
 
-    let response;
-    try {
-      response = await activeFetch(endpointUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          'X-Client-Request-Id': correlationId
-        },
-        body: JSON.stringify(requestBody),
-        signal: AbortSignal.timeout(this.timeoutMs)
-      });
-    } catch (networkErr) {
-      const durationMs = Date.now() - startTime;
-      if (networkErr.name === 'TimeoutError' || networkErr.name === 'AbortError' || networkErr.code === 'AI_TIMEOUT') {
-        const timeoutError = new Error(`Google Cloud Vertex AI Try-On request timed out after ${this.timeoutMs / 1000}s`);
-        timeoutError.code = 'AI_TIMEOUT';
-        timeoutError.statusCode = 504;
-        timeoutError.durationMs = Math.max(durationMs, this.timeoutMs);
-        timeoutError.providerRequestId = correlationId;
-        throw timeoutError;
+    const dispatchPredict = async (bodyPayload) => {
+      try {
+        return await activeFetch(endpointUrl, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'X-Client-Request-Id': correlationId
+          },
+          body: JSON.stringify(bodyPayload),
+          signal: AbortSignal.timeout(this.timeoutMs)
+        });
+      } catch (networkErr) {
+        const durationMs = Date.now() - startTime;
+        if (networkErr.name === 'TimeoutError' || networkErr.name === 'AbortError' || networkErr.code === 'AI_TIMEOUT') {
+          const timeoutError = new Error(`Google Cloud Vertex AI Try-On request timed out after ${this.timeoutMs / 1000}s`);
+          timeoutError.code = 'AI_TIMEOUT';
+          timeoutError.statusCode = 504;
+          timeoutError.durationMs = Math.max(durationMs, this.timeoutMs);
+          timeoutError.providerRequestId = correlationId;
+          throw timeoutError;
+        }
+        const connError = new Error(`Network failure communicating with Google Cloud: ${networkErr.message}`);
+        connError.code = 'NETWORK_ERROR';
+        connError.statusCode = 502;
+        connError.durationMs = durationMs;
+        connError.providerRequestId = correlationId;
+        throw connError;
       }
-      const connError = new Error(`Network failure communicating with Google Cloud: ${networkErr.message}`);
-      connError.code = 'NETWORK_ERROR';
-      connError.statusCode = 502;
-      connError.durationMs = durationMs;
-      connError.providerRequestId = correlationId;
-      throw connError;
+    };
+
+    let response = await dispatchPredict(requestBody);
+
+    // Safe zero-cost fallback: if Vertex rejects optional quality params with HTTP 400, retry with minimal { sampleCount }
+    let errorBodyOnFailure = null;
+    if (!response.ok && response.status === 400) {
+      try {
+        errorBodyOnFailure = await response.json();
+      } catch (e) {
+        try {
+          errorBodyOnFailure = { message: await response.text() };
+        } catch (_) {
+          errorBodyOnFailure = {};
+        }
+      }
+      const errMsg = String(errorBodyOnFailure?.error?.message || errorBodyOnFailure?.message || '').toLowerCase();
+      if (errMsg.includes('basesteps') || errMsg.includes('outputoptions') || errMsg.includes('unknown name') || errMsg.includes('invalid value')) {
+        console.warn(`[VertexVto001Adapter] Optional quality parameter rejected by Vertex AI (${errMsg}). Retrying with minimal parameters.`);
+        requestBody = this.buildPredictRequestBody({
+          personBase64,
+          productBase64,
+          sampleCount,
+          useMinimalParameters: true
+        });
+        errorBodyOnFailure = null;
+        response = await dispatchPredict(requestBody);
+      }
     }
 
     const durationMs = Date.now() - startTime;
@@ -340,14 +391,16 @@ class VertexVto001Adapter extends TryOnProviderAdapter {
     const vertexRequestId = headerReqId || correlationId;
 
     if (!response.ok) {
-      let errorBody = {};
-      try {
-        errorBody = await response.json();
-      } catch (e) {
+      let errorBody = errorBodyOnFailure || {};
+      if (!errorBodyOnFailure) {
         try {
-          errorBody = { message: await response.text() };
-        } catch (_) {
-          errorBody = {};
+          errorBody = await response.json();
+        } catch (e) {
+          try {
+            errorBody = { message: await response.text() };
+          } catch (_) {
+            errorBody = {};
+          }
         }
       }
 

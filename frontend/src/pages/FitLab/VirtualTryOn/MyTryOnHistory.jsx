@@ -743,37 +743,52 @@ export default function MyTryOnHistory({ token, refreshTrigger = 0, onBackToStud
             {/* Viewport */}
             <div className="vto-history-detail-stage">
               {detailViewMode === 'split' && selectedItem.originalPreviewUrl && selectedItem.resultPreviewUrl ? (
-                <div className="relative rounded-2xl overflow-hidden bg-black border border-white/10 select-none w-full max-w-xl mx-auto aspect-[3/4] max-h-[520px]">
-                  <img
-                    src={buildAssetUrl(selectedItem.resultPreviewUrl)}
-                    alt="Kết quả Try-On"
-                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                  />
-                  <div className="absolute inset-0 overflow-hidden" style={{ width: `${sliderPosition}%` }}>
+                <div className="vto-split-stage-wrap vto-split-stage-wrap--modal">
+                  <div className="vto-split-stage">
+                    <img
+                      src={buildAssetUrl(selectedItem.resultPreviewUrl)}
+                      alt="Kết quả Try-On"
+                      className="vto-split-img-base vto-split-img-base--modal"
+                      draggable={false}
+                      data-anywear-ignore="true"
+                      data-no-tryon="true"
+                    />
                     <img
                       src={buildAssetUrl(selectedItem.originalPreviewUrl)}
                       alt="Ảnh gốc"
-                      className="absolute inset-0 w-full h-full object-contain pointer-events-none"
-                      style={{ width: '100%', maxWidth: 'none' }}
+                      className="vto-split-img-overlay"
+                      style={{
+                        clipPath: `inset(0 ${100 - sliderPosition}% 0 0)`,
+                        WebkitClipPath: `inset(0 ${100 - sliderPosition}% 0 0)`
+                      }}
+                      draggable={false}
+                      data-anywear-ignore="true"
+                      data-no-tryon="true"
                     />
-                  </div>
-                  <div
-                    className="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_12px_#ffffff] flex items-center justify-center z-10"
-                    style={{ left: `${sliderPosition}%` }}
-                  >
-                    <div className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center text-[10px] font-black shadow-lg">
-                      ↔
+                    <div
+                      className="vto-split-divider"
+                      style={{ left: `${sliderPosition}%` }}
+                    >
+                      <div className="vto-split-handle" aria-hidden="true">
+                        ↔
+                      </div>
                     </div>
+                    <input
+                      type="range"
+                      aria-label="Thanh trượt so sánh ảnh gốc và kết quả"
+                      min="0"
+                      max="100"
+                      value={sliderPosition}
+                      onChange={(e) => setSliderPosition(Number(e.target.value))}
+                      className="vto-split-range"
+                    />
+                    <span className="vto-split-badge vto-split-badge-left">
+                      Ảnh Gốc
+                    </span>
+                    <span className="vto-split-badge vto-split-badge-right">
+                      KD-XX Try-On
+                    </span>
                   </div>
-                  <input
-                    type="range"
-                    aria-label="Thanh trượt so sánh ảnh gốc và kết quả"
-                    min="0"
-                    max="100"
-                    value={sliderPosition}
-                    onChange={(e) => setSliderPosition(Number(e.target.value))}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-20"
-                  />
                 </div>
               ) : detailViewMode === 'result' && selectedItem.resultPreviewUrl ? (
                 <div className="vto-history-single-zoom">

@@ -2,6 +2,8 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const sharp = require('sharp');
 const faceIdentity = require('../services/faceIdentityService');
+const tryOnImageService = require('../services/tryOnImageService');
+const VertexVto001Adapter = require('../services/providers/VertexVto001Adapter');
 
 describe('KD-XX Level 4 — Face & Skin Identity Preservation / Super-Resolution', () => {
   // Helper to create test full-body image (600x900 px)
@@ -114,5 +116,70 @@ describe('KD-XX Level 4 — Face & Skin Identity Preservation / Super-Resolution
     assert.equal(result.telemetry.superResolutionApplied, true);
     assert.equal(result.telemetry.dimensions.width, 600);
     assert.equal(result.telemetry.dimensions.height, 900);
+  });
+
+  it('07. blendFaceIdentity safely aligns mismatched original and fitted dimensions', async () => {
+    const originalLarge = await createTestImage(800, 1200, { r: 250, g: 220, b: 205 });
+    const fittedSmaller = await createTestImage(600, 900, { r: 30, g: 40, b: 50 });
+
+    const headRoi = faceIdentity.calculateHeadROI({ width: 600, height: 900 });
+    const blended = await faceIdentity.blendFaceIdentity({
+      originalBuffer: originalLarge,
+      fittedBodyBuffer: fittedSmaller,
+      headRoi
+    });
+
+    const meta = await sharp(blended).metadata();
+    assert.equal(meta.width, 600);
+    assert.equal(meta.height, 900);
+  });
+
+  it('08. TryOnImageService upscales low-res person image to HD canvas preserving exact aspect ratio', async () => {
+    const smallPortrait = await createTestImage(491, 625, { r: 220, g: 225, b: 230 });
+    const prepared = await tryOnImageService.preprocessForTryOn(smallPortrait, {
+      minTargetDimension: 1280,
+      maxUpscaleFactor: 2.2
+    });
+
+    assert.equal(prepared.transformed, true);
+    assert.equal(prepared.height, 1280);
+    assert.ok(prepared.width >= 1004 && prepared.width <= 1008, `Expected ~1006 width, got ${prepared.width}`);
+    assert.ok(prepared.base64Bytes <= 7 * 1000 * 1000);
+  });
+
+  it('09. VertexVto001Adapter sends baseSteps=50 & PNG outputOptions, with safe 400 fallback to minimal parameters', async () => {
+    const receivedBodies = [];
+    const adapter = new VertexVto001Adapter({
+      authService: { getAccessToken: async () => 'mock-token' },
+      fetchImpl: async (_url, opts) => {
+        const parsed = JSON.parse(opts.body);
+        receivedBodies.push(parsed);
+        if (receivedBodies.length === 1) {
+          return {
+            ok: false,
+            status: 400,
+            headers: new Map(),
+            json: async () => ({
+              error: { code: 400, status: 'INVALID_ARGUMENT', message: 'Invalid JSON payload: unknown name "baseSteps"' }
+            })
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          headers: new Map([['x-goog-request-id', 'req-fallback-ok']]),
+          json: async () => ({
+            predictions: [{ bytesBase64Encoded: 'A'.repeat(160) }]
+          })
+        };
+      }
+    });
+
+    const out = await adapter.executeTryOn({ personBase64: 'cGVyc29u', productBase64: 'cHJvZHVjdA==' });
+    assert.equal(out.vertexRequestId, 'req-fallback-ok');
+    assert.equal(receivedBodies.length, 2);
+    assert.equal(receivedBodies[0].parameters.baseSteps, 50);
+    assert.equal(receivedBodies[0].parameters.outputOptions?.mimeType, 'image/png');
+    assert.deepEqual(receivedBodies[1].parameters, { sampleCount: 1 });
   });
 });

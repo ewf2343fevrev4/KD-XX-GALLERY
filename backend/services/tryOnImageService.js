@@ -48,7 +48,9 @@ class TryOnImageService {
       maxRawBytes = DEFAULT_MAX_RAW_BYTES,
       maxInputPixels = DEFAULT_MAX_INPUT_PIXELS,
       maxSidePx = DEFAULT_MAX_SIDE_PX,
-      targetMaxDimension = DEFAULT_TARGET_DIMENSION
+      targetMaxDimension = DEFAULT_TARGET_DIMENSION,
+      minTargetDimension = 0,
+      maxUpscaleFactor = 2.2
     } = options;
 
     // 1. Guard against HTML/XML/SVG spoofing early
@@ -101,16 +103,23 @@ class TryOnImageService {
       throw err;
     }
 
-    // 3. Check if source is already a model-compatible JPEG/PNG within budget and clean orientation
+    // 3. Check if source is already a model-compatible JPEG/PNG within budget, clean orientation, and adequate resolution
     const rawBase64Length = Math.ceil(inputBuffer.length / 3) * 4;
     const isAlreadyModelFormat = format === 'jpeg' || format === 'jpg' || format === 'png';
     const hasNeedsOrient = Boolean(metadata.orientation && metadata.orientation > 1);
     const exceedsDimensions = srcWidth > targetMaxDimension || srcHeight > targetMaxDimension;
+    const maxSrcSide = Math.max(srcWidth, srcHeight);
+    const needsHdUpscale = Boolean(
+      minTargetDimension > 0 &&
+      maxSrcSide > 0 &&
+      maxSrcSide < minTargetDimension
+    );
 
     if (
       isAlreadyModelFormat &&
       !hasNeedsOrient &&
       !exceedsDimensions &&
+      !needsHdUpscale &&
       inputBuffer.length <= maxRawBytes &&
       rawBase64Length <= maxBase64Bytes
     ) {
@@ -132,22 +141,30 @@ class TryOnImageService {
       }
     }
 
+    // Compute clean aspect-preserving HD upscale target if source is smaller than minTargetDimension
+    const upscaleTargetSide = needsHdUpscale
+      ? Math.min(
+          targetMaxDimension,
+          Math.min(minTargetDimension, Math.round(maxSrcSide * Math.max(1, maxUpscaleFactor)))
+        )
+      : 0;
+
     // 4. Build lossless-aspect-ratio resizing + format normalization steps
     const preferPng = format === 'png' && Boolean(metadata.hasAlpha);
     const compressionLadder = preferPng
       ? [
-          { dim: targetMaxDimension, format: 'png', quality: 90 },
-          { dim: Math.min(targetMaxDimension, 1536), format: 'png', quality: 85 },
-          { dim: Math.min(targetMaxDimension, 1280), format: 'jpeg', quality: 88 },
-          { dim: 1024, format: 'jpeg', quality: 78 },
-          { dim: 800, format: 'jpeg', quality: 68 }
+          { dim: targetMaxDimension, format: 'png', quality: 95 },
+          { dim: Math.min(targetMaxDimension, 1536), format: 'png', quality: 90 },
+          { dim: Math.min(targetMaxDimension, 1280), format: 'jpeg', quality: 94, chroma: '4:4:4' },
+          { dim: 1024, format: 'jpeg', quality: 82 },
+          { dim: 800, format: 'jpeg', quality: 70 }
         ]
       : [
-          { dim: targetMaxDimension, format: 'jpeg', quality: 90 },
-          { dim: Math.min(targetMaxDimension, 1536), format: 'jpeg', quality: 84 },
-          { dim: Math.min(targetMaxDimension, 1280), format: 'jpeg', quality: 76 },
-          { dim: 1024, format: 'jpeg', quality: 68 },
-          { dim: 800, format: 'jpeg', quality: 58 }
+          { dim: targetMaxDimension, format: 'jpeg', quality: 95, chroma: '4:4:4' },
+          { dim: Math.min(targetMaxDimension, 1536), format: 'jpeg', quality: 90, chroma: '4:4:4' },
+          { dim: Math.min(targetMaxDimension, 1280), format: 'jpeg', quality: 82 },
+          { dim: 1024, format: 'jpeg', quality: 72 },
+          { dim: 800, format: 'jpeg', quality: 60 }
         ];
 
     let finalBuffer = null;
@@ -156,13 +173,18 @@ class TryOnImageService {
     let finalBase64Bytes = 0;
 
     for (const step of compressionLadder) {
+      const effectiveDim = upscaleTargetSide > 0
+        ? Math.min(upscaleTargetSide, step.dim)
+        : step.dim;
+
       let pipeline = sharp(inputBuffer, { limitInputPixels: maxInputPixels })
         .rotate() // Respect EXIF orientation without stretching
         .resize({
-          width: step.dim,
-          height: step.dim,
+          width: effectiveDim,
+          height: effectiveDim,
           fit: 'inside',
-          withoutEnlargement: true
+          kernel: sharp.kernel.lanczos3,
+          withoutEnlargement: !needsHdUpscale
         });
 
       if (step.format === 'png') {
@@ -172,7 +194,11 @@ class TryOnImageService {
         if (metadata.hasAlpha) {
           pipeline = pipeline.flatten({ background: '#ffffff' });
         }
-        pipeline = pipeline.jpeg({ quality: step.quality, mozjpeg: true });
+        pipeline = pipeline.jpeg({
+          quality: step.quality,
+          mozjpeg: step.quality < 90,
+          ...(step.chroma ? { chromaSubsampling: step.chroma } : {})
+        });
         finalMime = 'image/jpeg';
       }
 
