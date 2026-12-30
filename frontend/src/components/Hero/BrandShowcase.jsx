@@ -316,8 +316,20 @@ const BrandShowcase = ({ onHoverBrand, selectedBrand, onSelectBrand }) => {
               <button
                 key={logo.id}
                 type="button"
-                className={`brand-mobile-pill ${isSelected ? 'is-selected' : ''}`}
-                onClick={() => onSelectBrand && onSelectBrand(logo)}
+                className={`brand-mobile-pill brand-logo-card--${logo.id} ${isSelected ? 'is-selected' : ''}`}
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  if (onHoverBrand) {
+                    onHoverBrand({
+                      id: logo.id,
+                      name: logo.name,
+                      x: rect.left + rect.width / 2,
+                      y: rect.top + rect.height / 2,
+                    });
+                    window.setTimeout(() => onHoverBrand(null), 700);
+                  }
+                  if (onSelectBrand) onSelectBrand(logo);
+                }}
                 aria-label={`Lọc sản phẩm thương hiệu ${logo.name}`}
                 aria-pressed={isSelected}
               >
