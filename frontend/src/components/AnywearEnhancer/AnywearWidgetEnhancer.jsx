@@ -12,9 +12,10 @@ const MAX_ACTIVE_PARTICLES = 36;
  */
 function clampPosition(left, top, width, height) {
   const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+  const isProductDetail = isMobile && typeof document !== 'undefined' && Boolean(document.querySelector('.product-detail-page'));
   const margin = isMobile ? 10 : 12;
   const topMin = isMobile ? 68 : margin;
-  const bottomReserve = isMobile ? 82 : margin;
+  const bottomReserve = isMobile ? (isProductDetail ? 142 : 82) : margin;
   const maxX = Math.max(margin, window.innerWidth - width - margin);
   const maxY = Math.max(topMin, window.innerHeight - height - bottomReserve);
   return {
@@ -28,6 +29,7 @@ function clampPosition(left, top, width, height) {
  */
 function getInitialCoordinates(width, height) {
   const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+  const isProductDetail = isMobile && typeof document !== 'undefined' && Boolean(document.querySelector('.product-detail-page'));
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -41,8 +43,8 @@ function getInitialCoordinates(width, height) {
   } catch {
     // Ignore storage read errors
   }
-  // Default: sleek bottom-left corner with breathing room (above mobile bottom tab bar on phones)
-  const bottomOffset = isMobile ? 84 : 20;
+  // Default: sleek bottom-left corner with breathing room (above mobile bottom tab bar / sticky CTA on phones)
+  const bottomOffset = isMobile ? (isProductDetail ? 144 : 84) : 20;
   const leftOffset = isMobile ? 12 : 20;
   return clampPosition(leftOffset, window.innerHeight - height - bottomOffset, width, height);
 }
