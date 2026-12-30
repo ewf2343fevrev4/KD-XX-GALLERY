@@ -93,14 +93,16 @@ export const AuthProvider = ({ children }) => {
           type: 'LOGIN_SUCCESS',
           payload: { user: data.user, token }
         });
-      } else {
+      } else if (response.status === 401 || response.status === 403) {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+        dispatch({ type: 'LOGOUT' });
+      } else {
+        // Giữ nguyên phiên khi server tạm lỗi 5xx để tránh đăng xuất nhầm
         dispatch({ type: 'SET_LOADING', payload: false });
       }
     } catch (error) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      // Không xóa token khi lỗi mạng tạm thời hoặc người dùng reload trang (AbortError)
       dispatch({ type: 'SET_LOADING', payload: false });
     }
   };

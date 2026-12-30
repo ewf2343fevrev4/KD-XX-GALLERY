@@ -476,21 +476,42 @@ export default function AdminDashboard({ initialTab }) {
       headers: { Authorization: `Bearer ${storedToken}` }
     })
       .then(async (res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (res.status === 401 || res.status === 403) {
+          throw new Error('UNAUTHORIZED');
+        }
+        if (!res.ok) return;
         const data = await res.json();
         if (!data?.user || data.user.role !== 'admin') {
-          throw new Error('Unauthorized role');
+          throw new Error('UNAUTHORIZED');
         }
         if (!cancelled) {
           localStorage.setItem('user', JSON.stringify(data.user));
         }
       })
-      .catch(() => {
-        if (!cancelled) redirectToLogin();
+      .catch((err) => {
+        if (!cancelled && err?.message === 'UNAUTHORIZED') {
+          redirectToLogin();
+        }
       });
+
+    // Đồng bộ nếu tab khác đăng xuất hoặc đổi sang tài khoản không phải admin
+    const handleStorageChange = (e) => {
+      if (e.key === 'token' && !e.newValue) {
+        redirectToLogin();
+      } else if (e.key === 'user') {
+        try {
+          const updatedUser = JSON.parse(e.newValue || '{}');
+          if (updatedUser.role !== 'admin') redirectToLogin();
+        } catch {
+          redirectToLogin();
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
 
     return () => {
       cancelled = true;
+      window.removeEventListener('storage', handleStorageChange);
     };
   }, []);
 

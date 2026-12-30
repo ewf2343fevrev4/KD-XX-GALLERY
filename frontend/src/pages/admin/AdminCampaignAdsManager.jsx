@@ -71,14 +71,42 @@ export default function AdminCampaignAdsManager() {
     }
   });
 
-  const token = localStorage.getItem('token');
+  const getFreshToken = () => {
+    const raw = localStorage.getItem('token');
+    return raw && raw !== 'null' && raw !== 'undefined' ? raw.trim() : '';
+  };
+
+  const isAuthError = (res) =>
+    res?.status === 401 ||
+    res?.status === 403 ||
+    /not authorized|token failed|no token|session invalidated|forbidden/i.test(res?.error || '');
+
+  const handleSessionExpired = (notifyAlert = false) => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    const msg = 'Phiên đăng nhập Admin đã hết hạn hoặc bị đăng xuất ở tab khác. Vui lòng đăng nhập lại.';
+    setFeedback({ type: 'error', message: `⚠️ ${msg}` });
+    if (notifyAlert) {
+      alert(`⚠️ ${msg}`);
+    }
+    window.location.href = '/admin/login';
+  };
 
   // Load current campaign media
   const loadCampaignMedia = async () => {
     try {
       setLoading(true);
       setFeedback({ type: '', message: '' });
-      const res = await getAdminCampaignMedia(token);
+      const currentToken = getFreshToken();
+      if (!currentToken) {
+        handleSessionExpired(false);
+        return;
+      }
+      const res = await getAdminCampaignMedia(currentToken);
+      if (!res?.success && isAuthError(res)) {
+        handleSessionExpired(false);
+        return;
+      }
       const media = res?.data?.data || res?.data;
       if (res?.success && media) {
         if (media.hero) {
@@ -106,6 +134,8 @@ export default function AdminCampaignAdsManager() {
         if (Array.isArray(media.showcaseRight) && media.showcaseRight.length > 0) {
           setShowcaseRight(media.showcaseRight);
         }
+      } else if (!res?.success) {
+        setFeedback({ type: 'error', message: `❌ Không thể tải dữ liệu Campaign: ${res?.error || 'Vui lòng thử lại.'}` });
       }
     } catch (err) {
       console.error('Error fetching campaign media:', err);
@@ -132,12 +162,19 @@ export default function AdminCampaignAdsManager() {
         showcaseRight: showcaseRight
       };
 
-      const res = await updateAdminCampaignMedia(token, payload);
+      const currentToken = getFreshToken();
+      if (!currentToken) {
+        handleSessionExpired(true);
+        return;
+      }
+      const res = await updateAdminCampaignMedia(currentToken, payload);
       if (res?.success) {
         setFeedback({ 
           type: 'success', 
           message: '✅ Đã lưu cấu hình quảng cáo & video Campaign thành công! Trang Campaign sẽ lập tức hiển thị nội dung mới.' 
         });
+      } else if (isAuthError(res)) {
+        handleSessionExpired(true);
       } else {
         setFeedback({ 
           type: 'error', 
@@ -190,8 +227,13 @@ export default function AdminCampaignAdsManager() {
     }
 
     try {
+      const currentToken = getFreshToken();
+      if (!currentToken) {
+        handleSessionExpired(true);
+        return;
+      }
       setUploading(true);
-      const res = await uploadCampaignMediaFile(token, file);
+      const res = await uploadCampaignMediaFile(currentToken, file);
       if (res?.success && res.url) {
         const isVideo = file.type.startsWith('video/');
         setHeroData(prev => ({
@@ -200,6 +242,8 @@ export default function AdminCampaignAdsManager() {
           mediaType: isVideo ? 'video' : 'image'
         }));
         alert(`✅ Đã tải ${isVideo ? 'video' : 'ảnh'} Hero lên Cloudinary thành công!`);
+      } else if (isAuthError(res)) {
+        handleSessionExpired(true);
       } else {
         alert(`❌ Lỗi upload: ${res?.error || 'Không thể upload file.'}`);
       }
@@ -223,11 +267,18 @@ export default function AdminCampaignAdsManager() {
     }
 
     try {
+      const currentToken = getFreshToken();
+      if (!currentToken) {
+        handleSessionExpired(true);
+        return;
+      }
       setUploading(true);
-      const res = await uploadCampaignMediaFile(token, file);
+      const res = await uploadCampaignMediaFile(currentToken, file);
       if (res?.success && res.url) {
         setVideoData(prev => ({ ...prev, videoUrl: res.url }));
         setFeedback({ type: 'success', message: '✅ Tải video lên Cloudinary thành công!' });
+      } else if (isAuthError(res)) {
+        handleSessionExpired(true);
       } else {
         alert(`❌ Lỗi upload video: ${res?.error || 'Thất bại'}`);
       }
@@ -251,13 +302,20 @@ export default function AdminCampaignAdsManager() {
     }
 
     try {
+      const currentToken = getFreshToken();
+      if (!currentToken) {
+        handleSessionExpired(true);
+        return;
+      }
       setUploading(true);
-      const res = await uploadCampaignMediaFile(token, file);
+      const res = await uploadCampaignMediaFile(currentToken, file);
       if (res?.success && res.url) {
         setItemModal(prev => ({
           ...prev,
           formData: { ...prev.formData, imageUrl: res.url }
         }));
+      } else if (isAuthError(res)) {
+        handleSessionExpired(true);
       } else {
         alert(`❌ Lỗi upload ảnh: ${res?.error || 'Thất bại'}`);
       }

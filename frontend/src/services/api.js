@@ -3,9 +3,10 @@ import { API_BASE_URL } from '../config/apiConfig';
 // ==================== GENERIC CALL ====================
 const apiCall = async (endpoint, token) => {
   try {
+    const cleanToken = typeof token === 'string' ? token.trim() : '';
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      headers: token
-        ? { Authorization: `Bearer ${token}` }
+      headers: cleanToken
+        ? { Authorization: `Bearer ${cleanToken}` }
         : {}
     });
 
@@ -19,7 +20,7 @@ const apiCall = async (endpoint, token) => {
       }
       return { success: true, data };
     } else {
-      return { success: false, error: data.message || 'API call failed' };
+      return { success: false, status: response.status, error: data.message || 'API call failed' };
     }
   } catch (error) {
     console.error('API Error:', error);
@@ -626,19 +627,20 @@ export const getAdminCampaignMedia = async (token) => {
 
 export const updateAdminCampaignMedia = async (token, mediaData) => {
   try {
+    const cleanToken = typeof token === 'string' ? token.trim() : '';
+    const headers = { 'Content-Type': 'application/json' };
+    if (cleanToken) headers.Authorization = `Bearer ${cleanToken}`;
+
     const response = await fetch(`${API_BASE_URL}/campaign-media/admin`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
+      headers,
       body: JSON.stringify(mediaData)
     });
     const data = await response.json();
     if (response.ok) {
       return { success: true, data: data.data };
     } else {
-      return { success: false, error: data.message || 'Update campaign media failed' };
+      return { success: false, status: response.status, error: data.message || 'Update campaign media failed' };
     }
   } catch (error) {
     console.error('Update Campaign Media Error:', error);
@@ -648,20 +650,19 @@ export const updateAdminCampaignMedia = async (token, mediaData) => {
 
 export const uploadCampaignMediaFile = async (token, file) => {
   try {
+    const cleanToken = typeof token === 'string' ? token.trim() : '';
     const formData = new FormData();
     formData.append('file', file);
     const response = await fetch(`${API_BASE_URL}/campaign-media/admin/upload`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`
-      },
+      headers: cleanToken ? { Authorization: `Bearer ${cleanToken}` } : {},
       body: formData
     });
     const data = await response.json();
     if (response.ok && data.success) {
       return { success: true, url: data.url, resourceType: data.resourceType };
     } else {
-      return { success: false, error: data.message || 'Upload failed' };
+      return { success: false, status: response.status, error: data.message || 'Upload failed' };
     }
   } catch (error) {
     console.error('Upload Campaign File Error:', error);
