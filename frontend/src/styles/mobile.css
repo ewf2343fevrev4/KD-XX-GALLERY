@@ -957,8 +957,10 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding: 0 14px 18px;
-    margin-bottom: 6px;
+    padding: 4px 14px 14px;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 6;
   }
 
   .mobile-category-strip::-webkit-scrollbar {
@@ -988,10 +990,22 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
   }
 
+  .product-container .section-title,
+  .main-content .section-title,
+  #new-arrivals .section-title,
   .section-title {
-    font-size: 1.45rem !important;
+    font-size: 1.4rem !important;
     letter-spacing: 3px !important;
-    margin-bottom: 24px !important;
+    margin-top: 12px !important;
+    margin-bottom: 32px !important;
+  }
+
+  .product-container .section-title::after,
+  .main-content .section-title::after,
+  #new-arrivals .section-title::after {
+    bottom: -14px !important;
+    width: 76px !important;
+    height: 2px !important;
   }
 
   .product-grid {
@@ -1067,7 +1081,7 @@
 
   .brand-active-filter-banner,
   .tag-active-filter-banner {
-    margin: 0 12px 20px !important;
+    margin: 12px 12px 22px !important;
     padding: 16px 14px !important;
   }
 
