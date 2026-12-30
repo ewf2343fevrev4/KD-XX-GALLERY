@@ -5,6 +5,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import useIsMobile from '../../hooks/useIsMobile';
+import MobileFlagshipDirectory from './MobileFlagshipDirectory';
 import './VirtualStoreSection.css';
 
 // ── Camera presets inside the single 3D boutique scene ──
@@ -1095,7 +1096,7 @@ function createFoldedGarmentItem({ type, color, labelText = 'AMIRI' }) {
 const easeInOutCubic = (t) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-const VirtualStoreSection = ({ onSelectCategory, onNavigateMixAndMatch }) => {
+const VirtualStoreSection = ({ products = [], onSelectCategory, onNavigateMixAndMatch }) => {
   const isMobile = useIsMobile();
   const [force3DOnMobile, setForce3DOnMobile] = useState(false);
   const shouldRender3D = !isMobile || force3DOnMobile;
@@ -5852,102 +5853,15 @@ const VirtualStoreSection = ({ onSelectCategory, onNavigateMixAndMatch }) => {
     };
   }, [shouldRender3D]);
 
-  // Smooth, instant 60FPS Mobile Boutique Hub (avoids downloading 37.6MB of 53 GLB/FBX models on phones unless user opts in)
+  // Luxury editorial mobile Flagship Directory (avoids downloading 37.6MB of 53 GLB/FBX models on phones unless user opts in)
   if (!shouldRender3D) {
-    const mobileZones = [
-      {
-        key: 'men',
-        index: '01',
-        title: "MEN'S DISPLAY",
-        subtitle: 'Streetwear, Jackets & Denim',
-        accent: 'sky',
-        action: () => onSelectCategory && onSelectCategory('men'),
-      },
-      {
-        key: 'women',
-        index: '02',
-        title: "WOMEN'S SHOWCASE",
-        subtitle: 'Runway & Luxury Essentials',
-        accent: 'rose',
-        action: () => onSelectCategory && onSelectCategory('women'),
-      },
-      {
-        key: 'shoes',
-        index: '03',
-        title: 'SHOES WALL',
-        subtitle: 'Sneakers & Luxury Footwear',
-        accent: 'emerald',
-        action: () => onSelectCategory && onSelectCategory('shoes'),
-      },
-      {
-        key: 'accessories',
-        index: '04',
-        title: 'ACCESSORIES VAULT',
-        subtitle: 'Handbags, Eyewear & Leather',
-        accent: 'gold',
-        action: () => onSelectCategory && onSelectCategory('accessories'),
-      },
-      {
-        key: 'center',
-        index: '05',
-        title: 'FIT LAB • MIX & MATCH',
-        subtitle: 'Phối đồ 2D & Thử đồ ảo AI trực tiếp',
-        accent: 'violet',
-        featured: true,
-        action: () =>
-          onNavigateMixAndMatch
-            ? onNavigateMixAndMatch()
-            : onSelectCategory && onSelectCategory('all'),
-      },
-    ];
-
     return (
-      <section
-        className="campaign-virtual-store campaign-virtual-store--mobile"
-        id="campaign-virtual-store"
-        aria-label="KD-XX Mobile Virtual Boutique"
-      >
-        <div className="mobile-boutique-inner">
-          <div className="mobile-boutique-header">
-            <p className="campaign-virtual-store__eyebrow">FLAGSHIP DIRECTORY</p>
-            <h2 className="campaign-virtual-store__title">THE VIRTUAL BOUTIQUE</h2>
-            <p className="campaign-virtual-store__subtitle">
-              Chọn khu vực để vào thẳng bộ sưu tập — tối ưu siêu mượt cho di động
-            </p>
-          </div>
-
-          <div className="mobile-boutique-grid">
-            {mobileZones.map((zone) => (
-              <button
-                key={zone.key}
-                type="button"
-                className={`mobile-boutique-card mobile-boutique-card--${zone.accent} ${
-                  zone.featured ? 'is-featured' : ''
-                }`}
-                onClick={zone.action}
-              >
-                <span className="mobile-boutique-card__top">
-                  <span className="mobile-boutique-card__index">{zone.index}</span>
-                  <span className="mobile-boutique-card__dot" />
-                </span>
-                <span className="mobile-boutique-card__title">{zone.title}</span>
-                <span className="mobile-boutique-card__sub">{zone.subtitle}</span>
-                <span className="mobile-boutique-card__cta">Khám phá →</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="mobile-boutique-3d-optin">
-            <button
-              type="button"
-              className="mobile-boutique-3d-btn"
-              onClick={() => setForce3DOnMobile(true)}
-            >
-              Mở không gian 3D đầy đủ (Nặng GPU • 37MB)
-            </button>
-          </div>
-        </div>
-      </section>
+      <MobileFlagshipDirectory
+        products={products}
+        onSelectCategory={onSelectCategory}
+        onNavigateMixAndMatch={onNavigateMixAndMatch}
+        onLaunch3D={() => setForce3DOnMobile(true)}
+      />
     );
   }
 

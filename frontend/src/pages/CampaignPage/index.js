@@ -198,6 +198,7 @@ const CampaignPage = ({
 
       {/* ── 2. Interactive 3D Fashion Boutique Section ── */}
       <VirtualStoreSection 
+        products={localProducts}
         onSelectCategory={handleStoreCategoryNavigate}
         onNavigateMixAndMatch={handleNavigateMixAndMatch}
       />
