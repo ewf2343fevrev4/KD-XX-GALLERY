@@ -16,7 +16,9 @@ import ProductDetailPage from './pages/ProductDetail';
 import FitLabPage from './pages/FitLab';
 import ChatWidget from './components/ChatWidget/ChatWidget';
 import AnywearWidgetEnhancer from './components/AnywearEnhancer/AnywearWidgetEnhancer';
+import MobileBottomNav from './components/MobileBottomNav/MobileBottomNav';
 import './styles/global.css';
+import './styles/mobile.css';
 
 
 // Component cho trang chủ
@@ -116,6 +118,7 @@ function HomePage({
           <ProductGrid 
             searchQuery={searchQuery}
             selectedCategory={selectedCategory}
+            onCategoryChange={onCategoryChange}
             selectedTag={selectedTag}
             onClearTag={onClearTag}
             selectedBrand={selectedBrand}
@@ -332,6 +335,8 @@ function App() {
               <ChatWidget />
               {/* Cute Dark-Lavender Styling + Draggable Glitter Trail for Anywear Widget */}
               <AnywearWidgetEnhancer />
+              {/* Mobile-Only Native-Feel Bottom Navigation Bar (hidden on desktop & admin) */}
+              <MobileBottomNav onCategoryChange={handleCategoryChange} />
             </div>
           </BrowserRouter>
         </CartProvider>

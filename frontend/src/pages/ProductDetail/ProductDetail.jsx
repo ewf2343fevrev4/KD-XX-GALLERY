@@ -107,6 +107,7 @@ export default function ProductDetailPage({
 
   const sizeSelectorRef = useRef(null);
   const colorSelectorRef = useRef(null);
+  const galleryTouchStartXRef = useRef(null);
 
   // Scroll to top and load product on ID change
   useEffect(() => {
@@ -597,10 +598,26 @@ export default function ProductDetailPage({
                   )}
                 </div>
 
-                {/* Main Image with Zoom Trigger */}
+                {/* Main Image with Zoom Trigger + Mobile Touch Swipe */}
                 <div 
                   className="gallery-main-viewport"
                   onClick={() => setIsLightboxOpen(true)}
+                  onTouchStart={(e) => {
+                    if (allImages.length <= 1) return;
+                    galleryTouchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+                  }}
+                  onTouchEnd={(e) => {
+                    if (allImages.length <= 1 || galleryTouchStartXRef.current === null) return;
+                    const endX = e.changedTouches?.[0]?.clientX;
+                    if (typeof endX === 'number') {
+                      const diff = endX - galleryTouchStartXRef.current;
+                      if (Math.abs(diff) > 40) {
+                        if (diff < 0) handleNextImage();
+                        else handlePrevImage();
+                      }
+                    }
+                    galleryTouchStartXRef.current = null;
+                  }}
                   title="Nhấn để phóng to ảnh"
                 >
                   <img 

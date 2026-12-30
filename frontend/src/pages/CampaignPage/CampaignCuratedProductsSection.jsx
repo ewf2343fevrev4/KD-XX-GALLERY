@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getCampaignCuratedProducts, getAllProducts } from '../../services/api';
 import { getFixedUnitVND } from '../../utils/priceUtils';
+import useIsMobile from '../../hooks/useIsMobile';
 import './CampaignCuratedProductsSection.css';
 
 /**
@@ -166,6 +167,7 @@ const CuratedColumn = ({ product }) => {
  * - Zero margin, zero card padding, clean hairline dividers
  */
 const CampaignCuratedProductsSection = () => {
+  const isMobile = useIsMobile();
   const [bestSellers, setBestSellers] = useState([]);
   const [featured, setFeatured] = useState([]);
   const [bestSellersPage, setBestSellersPage] = useState(0);
@@ -225,6 +227,74 @@ const CampaignCuratedProductsSection = () => {
 
   const totalBSPages = Math.ceil(bestSellers.length / 2) || 1;
   const totalFeatPages = Math.ceil(featured.length / 2) || 1;
+
+  if (isMobile) {
+    return (
+      <section className="amiri-curated-section amiri-curated-section--mobile" aria-label="Curated Fashion Showcase">
+        {/* Block 1: Best Sellers */}
+        <div className="amiri-curated-mobile-block">
+          <div className="amiri-curated-header-half amiri-curated-header-half--mobile">
+            <h2 className="amiri-curated-header-title">SHOP BEST SELLERS</h2>
+            {totalBSPages > 1 && (
+              <div className="amiri-curated-header-nav">
+                <button
+                  type="button"
+                  className="amiri-curated-header-arrow"
+                  onClick={() => setBestSellersPage(p => (p - 1 + totalBSPages) % totalBSPages)}
+                  aria-label="Previous best sellers"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="amiri-curated-header-arrow"
+                  onClick={() => setBestSellersPage(p => (p + 1) % totalBSPages)}
+                  aria-label="Next best sellers"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="amiri-curated-grid amiri-curated-grid--mobile-2col">
+            <CuratedColumn product={visibleBestSellers[0]} />
+            <CuratedColumn product={visibleBestSellers[1]} />
+          </div>
+        </div>
+
+        {/* Block 2: Highlights */}
+        <div className="amiri-curated-mobile-block">
+          <div className="amiri-curated-header-half amiri-curated-header-half--mobile">
+            <h2 className="amiri-curated-header-title">SHOP HIGHLIGHTS</h2>
+            {totalFeatPages > 1 && (
+              <div className="amiri-curated-header-nav">
+                <button
+                  type="button"
+                  className="amiri-curated-header-arrow"
+                  onClick={() => setFeaturedPage(p => (p - 1 + totalFeatPages) % totalFeatPages)}
+                  aria-label="Previous highlights"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="amiri-curated-header-arrow"
+                  onClick={() => setFeaturedPage(p => (p + 1) % totalFeatPages)}
+                  aria-label="Next highlights"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="amiri-curated-grid amiri-curated-grid--mobile-2col">
+            <CuratedColumn product={visibleFeatured[0]} />
+            <CuratedColumn product={visibleFeatured[1]} />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="amiri-curated-section" aria-label="Curated Fashion Showcase">

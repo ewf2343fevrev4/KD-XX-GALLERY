@@ -40,6 +40,7 @@ function ShowcaseColumn({ items = [], side = 'left', autoInterval = 4500 }) {
 
   const isAnimatingRef = useRef(false);
   const currentIndexRef = useRef(0);
+  const touchStartXRef = useRef(null);
   currentIndexRef.current = currentIndex;
 
   // Auto reset index if items length changes
@@ -115,8 +116,30 @@ function ShowcaseColumn({ items = [], side = 'left', autoInterval = 4500 }) {
   const currentItem = safeItems[currentIndex] || safeItems[0];
   const prevItem = prevIndex !== null ? safeItems[prevIndex] : null;
 
+  const handleTouchStart = (e) => {
+    if (total <= 1) return;
+    touchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (total <= 1 || touchStartXRef.current === null) return;
+    const endX = e.changedTouches?.[0]?.clientX;
+    if (typeof endX === 'number') {
+      const diff = endX - touchStartXRef.current;
+      if (Math.abs(diff) > 42) {
+        if (diff < 0) goToNext();
+        else goToPrev();
+      }
+    }
+    touchStartXRef.current = null;
+  };
+
   return (
-    <article className={`editorial-card editorial-card--${side} ${total > 1 ? 'has-multiple' : ''}`}>
+    <article
+      className={`editorial-card editorial-card--${side} ${total > 1 ? 'has-multiple' : ''}`}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
       {/* Viewport for diagonal transition */}
       <div className="editorial-card__slider-viewport">
         {/* Outgoing previous slide */}

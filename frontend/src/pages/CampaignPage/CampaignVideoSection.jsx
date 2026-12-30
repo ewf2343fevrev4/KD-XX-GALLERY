@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import vid1Asset from '../../assets/vid1.mp4';
+import useIsMobile from '../../hooks/useIsMobile';
 import './CampaignVideoSection.css';
 
 /**
@@ -8,6 +9,7 @@ import './CampaignVideoSection.css';
  * Autoplays muted on loop with center luxury play/pause button and bottom-left editorial typography.
  */
 const CampaignVideoSection = ({ videoData }) => {
+  const isMobile = useIsMobile();
   const videoRef = useRef(null);
   const containerRef = useRef(null);
   const isPlayingRef = useRef(true);
@@ -133,7 +135,7 @@ const CampaignVideoSection = ({ videoData }) => {
         loop
         muted
         playsInline
-        preload="auto"
+        preload={isMobile ? 'metadata' : 'auto'}
         onClick={togglePlay}
       >
         <source src={activeVideoUrl} type="video/mp4" />

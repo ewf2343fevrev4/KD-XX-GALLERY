@@ -1,17 +1,28 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import ProductCard from '../ProductCard';
 import { getAllProducts } from '../../services/api';
+import useIsMobile from '../../hooks/useIsMobile';
 import './ProductGrid.css';
+
+const MOBILE_QUICK_CATEGORIES = [
+  { key: 'all', label: 'Tất cả' },
+  { key: 'men', label: 'Men' },
+  { key: 'women', label: 'Women' },
+  { key: 'shoes', label: 'Shoes' },
+  { key: 'accessories', label: 'Accessories' },
+];
 
 const ProductGrid = ({ 
   searchQuery, 
   selectedCategory = 'home', 
+  onCategoryChange,
   selectedTag = null,
   onClearTag,
   selectedBrand = null, 
   onClearBrand, 
   onProductsLoad 
 }) => {
+  const isMobile = useIsMobile();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -193,6 +204,30 @@ const ProductGrid = ({
 
   return (
     <div id="products-section" className="product-container">
+      {/* Mobile-Only Quick Category Filter Pills */}
+      {isMobile && onCategoryChange && (
+        <div className="mobile-category-strip" role="tablist" aria-label="Lọc nhanh danh mục">
+          {MOBILE_QUICK_CATEGORIES.map((cat) => {
+            const isActive =
+              cat.key === 'all'
+                ? !selectedCategory || selectedCategory === 'all' || selectedCategory === 'home'
+                : selectedCategory === cat.key;
+            return (
+              <button
+                key={cat.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`mobile-category-chip ${isActive ? 'is-active' : ''}`}
+                onClick={() => onCategoryChange(cat.key)}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* ✅ Hiển thị Brand Filter Banner nếu đang chọn hãng */}
       {selectedBrand ? (
         <div className="brand-active-filter-banner fade-in">

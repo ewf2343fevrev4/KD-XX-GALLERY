@@ -57,6 +57,8 @@ const ProductCard = ({ product }) => {
         <img 
           src={productImage} 
           alt={product.name}
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={(e) => {
             e.target.src = '/placeholder.jpg'; // Fallback nếu ảnh lỗi

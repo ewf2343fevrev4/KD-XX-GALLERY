@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import useIsMobile from '../../hooks/useIsMobile';
 import './BrandShowcase.css';
 
 /**
@@ -208,6 +209,7 @@ const BrandLogoItem = ({ logo, x, y, onHover, onLeave, isSelected, onSelect }) =
 };
 
 const BrandShowcase = ({ onHoverBrand, selectedBrand, onSelectBrand }) => {
+  const isMobile = useIsMobile();
   const [dimensions, setDimensions] = useState({
     width: typeof window !== 'undefined' ? window.innerWidth : 1440,
     height: typeof window !== 'undefined' ? window.innerHeight : 900,
@@ -291,6 +293,52 @@ const BrandShowcase = ({ onHoverBrand, selectedBrand, onSelectBrand }) => {
   };
 
   const { rx, ry } = getOrbitRadii();
+
+  if (isMobile) {
+    return (
+      <div className="brand-showcase-mobile" aria-label="Chọn thương hiệu">
+        <div className="brand-showcase-mobile__label">SHOP BY HOUSE</div>
+        <div className="brand-showcase-mobile__grid">
+          {BRAND_LOGOS.map((logo) => {
+            const isSelected = Boolean(
+              selectedBrand && (
+                (typeof selectedBrand === 'string' && (
+                  selectedBrand.toLowerCase() === logo.id.toLowerCase() ||
+                  selectedBrand.toLowerCase() === logo.name.toLowerCase()
+                )) ||
+                (typeof selectedBrand === 'object' && (
+                  selectedBrand.id === logo.id ||
+                  selectedBrand.name?.toLowerCase() === logo.name.toLowerCase()
+                ))
+              )
+            );
+            return (
+              <button
+                key={logo.id}
+                type="button"
+                className={`brand-mobile-pill ${isSelected ? 'is-selected' : ''}`}
+                onClick={() => onSelectBrand && onSelectBrand(logo)}
+                aria-label={`Lọc sản phẩm thương hiệu ${logo.name}`}
+                aria-pressed={isSelected}
+              >
+                <span className="brand-mobile-pill__img-wrap">
+                  <img
+                    src={logo.src}
+                    alt={`${logo.name} logo`}
+                    className="brand-mobile-pill__img"
+                    loading="eager"
+                    draggable="false"
+                  />
+                </span>
+                <span className="brand-mobile-pill__name">{logo.name}</span>
+                {isSelected && <span className="brand-mobile-pill__check">✓</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="brand-showcase" aria-hidden="false">

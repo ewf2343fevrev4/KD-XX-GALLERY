@@ -7,15 +7,19 @@ const GLITTER_COLORS = ['#f5d0fe', '#e879f9', '#c084fc', '#d8b4fe', '#ffffff'];
 const MAX_ACTIVE_PARTICLES = 36;
 
 /**
- * Clamp pill coordinates inside viewport with comfortable breathing margin
+ * Clamp pill coordinates inside viewport with comfortable breathing margin.
+ * On mobile (<= 768px), reserves space for the top header and bottom tab bar so the pill never overlaps navigation.
  */
 function clampPosition(left, top, width, height) {
-  const margin = 12;
+  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+  const margin = isMobile ? 10 : 12;
+  const topMin = isMobile ? 68 : margin;
+  const bottomReserve = isMobile ? 82 : margin;
   const maxX = Math.max(margin, window.innerWidth - width - margin);
-  const maxY = Math.max(margin, window.innerHeight - height - margin);
+  const maxY = Math.max(topMin, window.innerHeight - height - bottomReserve);
   return {
     left: Math.min(Math.max(margin, left), maxX),
-    top: Math.min(Math.max(margin, top), maxY),
+    top: Math.min(Math.max(topMin, top), maxY),
   };
 }
 
@@ -23,6 +27,7 @@ function clampPosition(left, top, width, height) {
  * Read saved normalized anchor or default bottom-left cute position
  */
 function getInitialCoordinates(width, height) {
+  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -36,8 +41,10 @@ function getInitialCoordinates(width, height) {
   } catch {
     // Ignore storage read errors
   }
-  // Default: sleek bottom-left corner with breathing room
-  return clampPosition(20, window.innerHeight - height - 20, width, height);
+  // Default: sleek bottom-left corner with breathing room (above mobile bottom tab bar on phones)
+  const bottomOffset = isMobile ? 84 : 20;
+  const leftOffset = isMobile ? 12 : 20;
+  return clampPosition(leftOffset, window.innerHeight - height - bottomOffset, width, height);
 }
 
 function saveCoordinates(left, top, width, height) {
@@ -77,12 +84,15 @@ export default function AnywearWidgetEnhancer() {
         return;
       }
 
-      // Enforce hard cap on active particles for zero lag
-      while (glitterLayer.childElementCount > MAX_ACTIVE_PARTICLES) {
+      // Enforce hard cap on active particles for zero lag (lighter budget on mobile)
+      const isMobile = window.innerWidth <= 768;
+      const particleCap = isMobile ? 10 : MAX_ACTIVE_PARTICLES;
+      const spawnCount = isMobile ? Math.min(count, 1) : count;
+      while (glitterLayer.childElementCount > particleCap) {
         glitterLayer.firstElementChild?.remove();
       }
 
-      for (let i = 0; i < count; i += 1) {
+      for (let i = 0; i < spawnCount; i += 1) {
         const el = document.createElement('span');
         el.className = 'kdxx-glitter-particle';
 
@@ -120,7 +130,8 @@ export default function AnywearWidgetEnhancer() {
 
     const spawnGlitterThrottled = (x, y, vx, vy) => {
       const now = performance.now();
-      if (now - lastSpawnAt < 24) return;
+      const throttleMs = window.innerWidth <= 768 ? 48 : 24;
+      if (now - lastSpawnAt < throttleMs) return;
       lastSpawnAt = now;
       spawnGlitter(x, y, vx, vy, 2);
     };

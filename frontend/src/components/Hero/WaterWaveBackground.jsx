@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import useIsMobile from '../../hooks/useIsMobile';
 import './WaterWaveBackground.css';
 
 /**
@@ -199,6 +200,7 @@ void main() {
 `;
 
 const WaterWaveBackground = ({ activeTarget }) => {
+  const isMobile = useIsMobile();
   const canvasRef = useRef(null);
   const animRef = useRef({
     reqId: null,
@@ -224,6 +226,7 @@ const WaterWaveBackground = ({ activeTarget }) => {
   }, [activeTarget]);
 
   useEffect(() => {
+    if (isMobile) return;
     const canvas = canvasRef.current;
     if (!canvas || !canvas.parentElement) return;
 
@@ -418,7 +421,17 @@ const WaterWaveBackground = ({ activeTarget }) => {
       if (material) material.dispose();
       if (renderer) renderer.dispose();
     };
-  }, []);
+  }, [isMobile]);
+
+  if (isMobile) {
+    return (
+      <div className="water-wave-canvas-wrap water-wave-mobile-bg" aria-hidden="true">
+        <div className="water-wave-mobile-orb water-wave-mobile-orb--purple" />
+        <div className="water-wave-mobile-orb water-wave-mobile-orb--burgundy" />
+        <div className="water-wave-vignette" />
+      </div>
+    );
+  }
 
   return (
     <div className="water-wave-canvas-wrap" aria-hidden="true">

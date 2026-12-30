@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, X, ChevronDown, Sparkles, Search as SearchIcon } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { getProductTags } from '../../services/api';
+import useIsMobile from '../../hooks/useIsMobile';
 import Cart from '../Cart';
 import SearchBox from '../SearchBox';
 import UserMenu from '../UserMenu';
@@ -31,16 +34,51 @@ const Header = ({
   selectedTag,
   onSelectTag,
 }) => {
+  const isMobile = useIsMobile();
   const [isSearchActive, setIsSearchActive] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [expandedMobileCat, setExpandedMobileCat] = useState(null);
+  const [mobileSearchText, setMobileSearchText] = useState('');
   const [showWishlist, setShowWishlist] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [serverTags, setServerTags] = useState({ tags: [], byCategory: {} });
 
   const closeTimerRef = useRef(null);
+  const mobileSearchInputRef = useRef(null);
   const { items: wishlistItems } = useWishlist();
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Close mobile drawer on route change or resize back to desktop
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setExpandedMobileCat(null);
+  }, [location.pathname, isMobile]);
+
+  // Listen for MobileBottomNav "Danh mục" button trigger
+  useEffect(() => {
+    const onOpenMenu = () => setMobileMenuOpen(true);
+    window.addEventListener('kdxx:open-mobile-menu', onOpenMenu);
+    return () => window.removeEventListener('kdxx:open-mobile-menu', onOpenMenu);
+  }, []);
+
+  // Lock background scroll while mobile menu drawer is open
+  useEffect(() => {
+    if (!isMobile || !mobileMenuOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isMobile, mobileMenuOpen]);
+
+  // Autofocus mobile search bar when toggled open
+  useEffect(() => {
+    if (isMobile && isSearchActive && mobileSearchInputRef.current) {
+      mobileSearchInputRef.current.focus();
+    }
+  }, [isMobile, isSearchActive]);
 
   // Scroll detection for sticky header frosted effect
   useEffect(() => {
@@ -495,8 +533,41 @@ const Header = ({
   const dropdownConfig = activeDropdown ? getDropdownConfig(activeDropdown) : null;
   const tagColumns = dropdownConfig ? getTagColumns(dropdownConfig.tags) : [];
 
-  const handleSearchIconClick = () => setIsSearchActive(true);
+  const handleSearchIconClick = () => {
+    if (isMobile) {
+      setIsSearchActive((prev) => !prev);
+      return;
+    }
+    setIsSearchActive(true);
+  };
   const handleWishlistClick = () => setShowWishlist(true);
+
+  const handleMobileSearchSubmit = (e) => {
+    e.preventDefault();
+    if (onSearch) {
+      onSearch(mobileSearchText);
+    }
+    setIsSearchActive(false);
+    if (location.pathname !== '/home' && location.pathname !== '/store') {
+      navigate('/home');
+    }
+    setTimeout(() => {
+      const target =
+        document.getElementById('products-section') ||
+        document.getElementById('new-arrivals');
+      if (target) {
+        const y = target.getBoundingClientRect().top + window.pageYOffset - 84;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }
+    }, 120);
+  };
+
+  const handleMobileSearchChange = (value) => {
+    setMobileSearchText(value);
+    if (onSearch) {
+      onSearch(value);
+    }
+  };
 
   const wishlistItemCount = wishlistItems.length;
 
@@ -508,29 +579,43 @@ const Header = ({
         }`}
       >
         <div className="nav-container">
-          <Link
-            to="/"
-            className="logo-text"
-            onClick={() => {
-              setActiveDropdown(null);
-              if (onCategoryChange) {
-                onCategoryChange('home');
-              }
-              if (location.pathname === '/' || location.pathname === '/campaign') {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }
-            }}
-          >
-            <img
-              src="/logo.png"
-              alt="KD-XX Logo"
-              className="logo-badge-icon"
-            />
-            <div className="logo-text-wrapper">
-              <div className="logo">KD-XX</div>
-              <div className="logo-subtitle">MADE TRẦN ĐỨC MINH</div>
-            </div>
-          </Link>
+          <div className="nav-left-group">
+            {isMobile && (
+              <button
+                type="button"
+                className="mobile-menu-trigger"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Mở menu danh mục"
+              >
+                <Menu size={22} strokeWidth={1.9} />
+              </button>
+            )}
+
+            <Link
+              to="/"
+              className="logo-text"
+              onClick={() => {
+                setActiveDropdown(null);
+                setMobileMenuOpen(false);
+                if (onCategoryChange) {
+                  onCategoryChange('home');
+                }
+                if (location.pathname === '/' || location.pathname === '/campaign') {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+            >
+              <img
+                src="/logo.png"
+                alt="KD-XX Logo"
+                className="logo-badge-icon"
+              />
+              <div className="logo-text-wrapper">
+                <div className="logo">KD-XX</div>
+                <div className="logo-subtitle">MADE TRẦN ĐỨC MINH</div>
+              </div>
+            </Link>
+          </div>
 
           <nav>
             <ul className="nav-menu">
@@ -612,7 +697,22 @@ const Header = ({
           </nav>
 
           <div className="nav-icons">
-            {!isSearchActive ? (
+            {isMobile ? (
+              <button
+                type="button"
+                className="mobile-icon-btn"
+                onClick={handleSearchIconClick}
+                aria-label="Tìm kiếm sản phẩm"
+              >
+                <svg
+                  className="nav-icon search-icon"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                </svg>
+              </button>
+            ) : !isSearchActive ? (
               <svg
                 className="nav-icon search-icon"
                 viewBox="0 0 24 24"
@@ -774,6 +874,241 @@ const Header = ({
         onClick={() => setActiveDropdown(null)}
         aria-hidden="true"
       />
+
+      {/* Mobile Full-Width Search Dropdown (Mobile Only) */}
+      {isMobile && isSearchActive && (
+        <div className="kdxx-mobile-search-bar">
+          <form onSubmit={handleMobileSearchSubmit} className="kdxx-mobile-search-form">
+            <SearchIcon size={17} className="kdxx-mobile-search-icon" />
+            <input
+              ref={mobileSearchInputRef}
+              type="search"
+              value={mobileSearchText}
+              onChange={(e) => handleMobileSearchChange(e.target.value)}
+              placeholder="Tìm áo khoác, hoodie, sneakers, AMIRI..."
+              className="kdxx-mobile-search-input"
+            />
+            {mobileSearchText && (
+              <button
+                type="button"
+                className="kdxx-mobile-search-clear"
+                onClick={() => handleMobileSearchChange('')}
+                aria-label="Xóa tìm kiếm"
+              >
+                <X size={16} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="kdxx-mobile-search-close"
+              onClick={() => setIsSearchActive(false)}
+            >
+              Đóng
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Luxury Mobile Slide-In Navigation Drawer (Mobile Only via Portal) */}
+      {isMobile &&
+        mobileMenuOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="kdxx-mobile-drawer-overlay"
+            onClick={() => setMobileMenuOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu điều hướng KD-XX"
+          >
+            <div
+              className="kdxx-mobile-drawer"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="kdxx-mobile-drawer__header">
+                <div className="kdxx-mobile-drawer__brand">
+                  <img src="/logo.png" alt="KD-XX" className="kdxx-mobile-drawer__logo" />
+                  <div>
+                    <div className="kdxx-mobile-drawer__title">KD-XX</div>
+                    <div className="kdxx-mobile-drawer__sub">GALLERY STUDIO</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="kdxx-mobile-drawer__close"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Đóng menu"
+                >
+                  <X size={22} />
+                </button>
+              </div>
+
+              <div className="kdxx-mobile-drawer__body">
+                {/* Quick Featured Destinations */}
+                <div className="kdxx-mobile-drawer__section">
+                  <div className="kdxx-mobile-drawer__section-label">TRẢI NGHIỆM</div>
+                  <button
+                    type="button"
+                    className={`kdxx-mobile-nav-row ${
+                      location.pathname === '/' || location.pathname === '/campaign' ? 'is-active' : ''
+                    }`}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    <span>Campaign Landing</span>
+                    <span className="kdxx-mobile-nav-arrow">→</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`kdxx-mobile-nav-row ${
+                      location.pathname === '/home' && (!selectedCategory || selectedCategory === 'home')
+                        ? 'is-active'
+                        : ''
+                    }`}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleCategoryClick('home');
+                    }}
+                  >
+                    <span>Cửa hàng (Tất cả sản phẩm)</span>
+                    <span className="kdxx-mobile-nav-arrow">→</span>
+                  </button>
+                </div>
+
+                {/* Categories + Dynamic Tags Accordions */}
+                <div className="kdxx-mobile-drawer__section">
+                  <div className="kdxx-mobile-drawer__section-label">DANH MỤC &amp; NHÃN</div>
+                  {[
+                    { id: 'new-arrivals', label: 'New Arrivals', category: 'all' },
+                    { id: 'men', label: 'Men', category: 'men' },
+                    { id: 'women', label: 'Women', category: 'women' },
+                    { id: 'accessories', label: 'Accessories', category: 'accessories' },
+                    { id: 'shoes', label: 'Shoes', category: 'shoes' },
+                  ].map((cat) => {
+                    const cfg = getDropdownConfig(cat.id);
+                    const tags = cfg?.tags || [];
+                    const isExpanded = expandedMobileCat === cat.id;
+                    const isActiveCat =
+                      (location.pathname === '/home' || location.pathname === '/store') &&
+                      selectedCategory === cat.category;
+
+                    return (
+                      <div key={cat.id} className="kdxx-mobile-cat-group">
+                        <div className="kdxx-mobile-cat-header">
+                          <button
+                            type="button"
+                            className={`kdxx-mobile-cat-link ${isActiveCat ? 'is-active' : ''}`}
+                            onClick={() => {
+                              setMobileMenuOpen(false);
+                              handleCategoryClick(cat.category);
+                            }}
+                          >
+                            {cat.label}
+                          </button>
+                          {tags.length > 0 && (
+                            <button
+                              type="button"
+                              className={`kdxx-mobile-cat-toggle ${isExpanded ? 'is-open' : ''}`}
+                              onClick={() =>
+                                setExpandedMobileCat(isExpanded ? null : cat.id)
+                              }
+                              aria-label={`Xem nhãn của ${cat.label}`}
+                            >
+                              <ChevronDown size={18} />
+                            </button>
+                          )}
+                        </div>
+
+                        {isExpanded && tags.length > 0 && (
+                          <div className="kdxx-mobile-tag-chips">
+                            {tags.map((tag) => {
+                              const isTagSelected =
+                                selectedTag &&
+                                selectedTag.toLowerCase().trim() === tag.toLowerCase().trim();
+                              return (
+                                <button
+                                  key={tag}
+                                  type="button"
+                                  className={`kdxx-mobile-tag-chip ${isTagSelected ? 'is-active' : ''}`}
+                                  onClick={() => {
+                                    setMobileMenuOpen(false);
+                                    handleTagClick(tag, cat.category);
+                                  }}
+                                >
+                                  {tag}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Fit Lab Studio Shortcuts */}
+                <div className="kdxx-mobile-drawer__section">
+                  <div className="kdxx-mobile-drawer__section-label">
+                    <Sparkles size={12} /> KD-XX FIT LAB
+                  </div>
+                  <div className="kdxx-mobile-fitlab-grid">
+                    <button
+                      type="button"
+                      className="kdxx-mobile-fitlab-card"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        navigate('/fit-lab?mode=tryon');
+                      }}
+                    >
+                      <strong>Virtual Try-On AI</strong>
+                      <span>Thử đồ trực tiếp bằng ảnh của bạn</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="kdxx-mobile-fitlab-card"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        navigate('/fit-lab?mode=styling');
+                      }}
+                    >
+                      <strong>Styling Studio</strong>
+                      <span>Phối 3 tầng Áo • Quần • Giày</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="kdxx-mobile-fitlab-card"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        navigate('/fit-lab?mode=canvas');
+                      }}
+                    >
+                      <strong>Mix &amp; Match Canvas</strong>
+                      <span>Tự do sắp xếp &amp; tách nền outfit</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Brand Story / About */}
+                <div className="kdxx-mobile-drawer__footer">
+                  <button
+                    type="button"
+                    className="kdxx-mobile-about-btn"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/about');
+                    }}
+                  >
+                    Về KD-XX Gallery Studio →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       <WishlistModal isOpen={showWishlist} onClose={() => setShowWishlist(false)} />
     </>
