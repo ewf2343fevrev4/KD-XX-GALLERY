@@ -18,6 +18,7 @@ import ChatWidget from './components/ChatWidget/ChatWidget';
 import AnywearWidgetEnhancer from './components/AnywearEnhancer/AnywearWidgetEnhancer';
 import MobileBottomNav from './components/MobileBottomNav/MobileBottomNav';
 import './styles/global.css';
+import './styles/luxury-theme.css';
 import './styles/mobile.css';
 
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Menu, X, ChevronDown, Sparkles, Search as SearchIcon } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { getProductTags } from '../../services/api';
@@ -751,7 +752,13 @@ const Header = ({
           aria-hidden={!activeDropdown}
         >
           {dropdownConfig && (
-            <div className="mega-menu-inner">
+            <motion.div
+              key={activeDropdown}
+              className="mega-menu-inner"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
               <div className="mega-menu-container">
                 {/* Column 1: KHÁM PHÁ (Discover Links) */}
                 <div className="mega-menu-col mega-menu-discover-col">
@@ -863,7 +870,7 @@ const Header = ({
                   </div>
                 )}
               </div>
-            </div>
+            </motion.div>
           )}
         </div>
       </header>

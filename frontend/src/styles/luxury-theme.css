@@ -1,0 +1,1177 @@
+/* ==========================================================================
+   KD-XX GALLERY — MAISON EDITORIAL LUXURY THEME (VISUAL-ONLY REFINEMENT)
+   --------------------------------------------------------------------------
+   - Strict zero-layout / zero-logic guarantee: colors, borders, shadows,
+     surface tones, and editorial display typography only.
+   - Replaces overused neon purple / pink accents with an architectural
+     monochrome palette: Obsidian Ink, Bone Ivory, Warm Champagne Stone,
+     and hairline dividers.
+   - Preserves deliberate signature elements untouched:
+       * WaterWaveBackground (3D royal-purple / burgundy liquid waves)
+       * AnywearWidgetEnhancer (draggable dark-lavender glitter pill)
+       * Subtle muted amethyst scan laser in Virtual Try-On Studio
+   ========================================================================== */
+
+:root {
+  --lux-obsidian: #09090b;
+  --lux-obsidian-elevated: #121215;
+  --lux-obsidian-soft: #18181c;
+  --lux-ivory: #f5f2eb;
+  --lux-ivory-pure: #ffffff;
+  --lux-stone: #b8afa2;
+  --lux-stone-muted: #938a7e;
+  --lux-charcoal: #18181b;
+  --lux-charcoal-muted: #524e48;
+  --lux-alabaster: #faf9f6;
+  --lux-hairline-dark: rgba(255, 255, 255, 0.14);
+  --lux-hairline-dark-strong: rgba(245, 242, 235, 0.34);
+  --lux-hairline-light: rgba(17, 16, 15, 0.12);
+  --lux-hairline-light-strong: rgba(17, 16, 15, 0.32);
+  --lux-font-editorial: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+}
+
+/* ==========================================================================
+   1. HEADER & SLIDING MEGA MENU DRAWER
+   ========================================================================== */
+
+/* Refine logo badge hover glow from neon purple to restrained ivory sheen */
+.logo-text:hover .logo-badge-icon {
+  filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.28));
+}
+
+.home-page .logo-text:hover .logo-badge-icon,
+.campaign-page .logo-text:hover .logo-badge-icon,
+.product-detail-page .logo-text:hover .logo-badge-icon,
+.fit-lab-page .logo-text:hover .logo-badge-icon {
+  filter: brightness(0) invert(1) drop-shadow(0 4px 16px rgba(245, 242, 235, 0.45));
+}
+
+/* Pure obsidian architectural surface instead of violet-tinted dark backdrop */
+.header.is-expanded {
+  background: rgba(9, 9, 11, 0.97) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+
+.mega-menu-drawer {
+  background: rgba(9, 9, 11, 0.975);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 40px 90px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Replace neon purple mega-menu column headings with warm champagne stone */
+.mega-menu-heading {
+  color: var(--lux-stone);
+  font-weight: 600;
+  letter-spacing: 3.2px;
+}
+
+/* Replace glowing purple link pips with crisp bone-ivory architectural dots */
+.mega-menu-pip {
+  background: var(--lux-ivory);
+}
+
+.mega-menu-link {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.mega-menu-link--primary {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.mega-menu-link:hover {
+  color: var(--lux-ivory-pure);
+}
+
+.mega-menu-link:hover .mega-menu-pip {
+  box-shadow: 0 0 8px rgba(245, 242, 235, 0.65);
+}
+
+.mega-menu-link.is-tag-selected {
+  color: var(--lux-ivory);
+  font-weight: 600;
+}
+
+.mega-menu-link.is-tag-selected .mega-menu-pip {
+  background: var(--lux-ivory);
+  box-shadow: 0 0 8px rgba(245, 242, 235, 0.7);
+}
+
+/* Editorial featured card inside mega menu */
+.mega-menu-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.045) 0%,
+    rgba(255, 255, 255, 0.012) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.mega-menu-card:hover {
+  border-color: rgba(245, 242, 235, 0.32);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.58),
+    0 0 1px rgba(245, 242, 235, 0.25);
+}
+
+.mega-menu-card-img-wrap {
+  background: #0c0c0e;
+}
+
+.mega-menu-card-overlay {
+  background: linear-gradient(to top, rgba(9, 9, 11, 0.92) 0%, transparent 80%);
+}
+
+.mega-menu-card-eyebrow {
+  color: var(--lux-stone);
+  font-weight: 600;
+}
+
+.mega-menu-card-title {
+  font-family: var(--lux-font-editorial);
+  font-size: 1.18rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--lux-ivory);
+}
+
+.mega-menu-card-desc {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.mega-menu-card-btn {
+  color: var(--lux-ivory);
+}
+
+.mega-menu-card-btn:hover {
+  color: var(--lux-stone);
+}
+
+/* ==========================================================================
+   2. CAMPAIGN PAGE (HERO, 3D BOUTIQUE, VAULT, CURATED, EDITORIAL)
+   ========================================================================== */
+
+/* Campaign Hero Editorial Serif & Clean Glass CTA */
+.campaign-hero__headline {
+  font-family: var(--lux-font-editorial);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.95),
+    0 2px 6px rgba(0, 0, 0, 0.95),
+    0 0 42px rgba(0, 0, 0, 0.85);
+}
+
+.campaign-hero__cta {
+  background: rgba(9, 9, 11, 0.62);
+  border-color: rgba(245, 242, 235, 0.82);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.62);
+}
+
+/* Hairline section dividers: crisp neutral white instead of purple tint */
+.campaign-page .footer,
+.campaign-video-section,
+.campaign-virtual-store,
+.campaign-accessories-vault,
+.campaign-editorial-showcase,
+.amiri-curated-header-row {
+  border-top-color: rgba(255, 255, 255, 0.09);
+}
+
+.campaign-video-section,
+.campaign-editorial-showcase,
+.amiri-curated-grid {
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+}
+
+/* 3D Virtual Flagship Store */
+.campaign-virtual-store__eyebrow {
+  color: var(--lux-stone);
+}
+
+.campaign-virtual-store__title {
+  font-family: var(--lux-font-editorial);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+}
+
+/* Unify neon RGB/purple/pink 3D hotspots into architectural obsidian + ivory/stone pins */
+.campaign-store-hotspot {
+  background: rgba(9, 9, 11, 0.76);
+  border-color: rgba(245, 242, 235, 0.28);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+}
+
+.campaign-store-hotspot--men,
+.campaign-store-hotspot--center,
+.campaign-store-hotspot--women,
+.campaign-store-hotspot--shoes,
+.campaign-store-hotspot--accessories {
+  border-color: rgba(245, 242, 235, 0.34);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+}
+
+.campaign-store-hotspot:hover,
+.campaign-store-hotspot.is-hovered {
+  background: rgba(16, 16, 19, 0.94);
+  border-color: var(--lux-ivory);
+}
+
+.campaign-store-hotspot--men:hover,
+.campaign-store-hotspot--men.is-hovered,
+.campaign-store-hotspot--center:hover,
+.campaign-store-hotspot--center.is-hovered,
+.campaign-store-hotspot--women:hover,
+.campaign-store-hotspot--women.is-hovered,
+.campaign-store-hotspot--shoes:hover,
+.campaign-store-hotspot--shoes.is-hovered,
+.campaign-store-hotspot--accessories:hover,
+.campaign-store-hotspot--accessories.is-hovered {
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.85),
+    0 0 18px rgba(245, 242, 235, 0.22);
+}
+
+.campaign-store-hotspot--men .campaign-store-hotspot__dot,
+.campaign-store-hotspot--shoes .campaign-store-hotspot__dot {
+  background: #d6d3cd;
+  box-shadow: 0 0 8px rgba(214, 211, 205, 0.65);
+}
+
+.campaign-store-hotspot--center .campaign-store-hotspot__dot {
+  background: var(--lux-ivory);
+  box-shadow: 0 0 10px rgba(245, 242, 235, 0.8);
+}
+
+.campaign-store-hotspot--women .campaign-store-hotspot__dot,
+.campaign-store-hotspot--accessories .campaign-store-hotspot__dot {
+  background: #c7baa6;
+  box-shadow: 0 0 8px rgba(199, 186, 166, 0.7);
+}
+
+.campaign-store-dock-btn__index {
+  color: var(--lux-stone);
+}
+
+.campaign-virtual-store__mix-card {
+  background: rgba(10, 10, 12, 0.94);
+  border-color: rgba(245, 242, 235, 0.26);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
+}
+
+.campaign-virtual-store__mix-tag {
+  color: var(--lux-stone);
+}
+
+.campaign-virtual-store__mix-heading {
+  font-family: var(--lux-font-editorial);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+}
+
+/* Accessories Vault Section */
+.campaign-accessories-vault__eyebrow {
+  color: var(--lux-stone);
+}
+
+.campaign-accessories-vault__title {
+  font-family: var(--lux-font-editorial);
+  font-weight: 400;
+  letter-spacing: 0.15em;
+}
+
+.campaign-accessories-vault__prompt {
+  background: rgba(10, 10, 12, 0.78);
+  border-color: rgba(245, 242, 235, 0.26);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.74);
+}
+
+.campaign-accessories-vault__prompt:hover {
+  border-color: rgba(245, 242, 235, 0.65);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.85);
+}
+
+.campaign-accessories-vault__prompt-icon {
+  background: var(--lux-ivory);
+  box-shadow: 0 0 10px rgba(245, 242, 235, 0.65);
+  animation-name: luxVaultPulse;
+}
+
+@keyframes luxVaultPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.82;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 1;
+    box-shadow: 0 0 14px rgba(245, 242, 235, 0.85);
+  }
+}
+
+.campaign-accessories-vault__prompt-hint {
+  color: rgba(245, 242, 235, 0.68);
+}
+
+.campaign-accessories-vault__dock {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.campaign-vault-dock-btn.is-active {
+  background: rgba(245, 242, 235, 0.14);
+  box-shadow: none;
+}
+
+.campaign-vault-dock-btn.is-cta {
+  background: var(--lux-ivory);
+  color: var(--lux-obsidian);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.campaign-vault-dock-btn.is-cta:hover {
+  background: var(--lux-ivory-pure);
+  color: var(--lux-obsidian);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.58);
+}
+
+.campaign-vault-dock-btn__dot {
+  background: var(--lux-stone);
+}
+
+/* Curated Products Section */
+.amiri-curated-header-row {
+  background-color: #09090b;
+}
+
+.amiri-curated-header-title {
+  font-family: var(--lux-font-editorial);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+
+.amiri-curated-header-arrow:hover {
+  color: var(--lux-ivory);
+}
+
+.amiri-curated-col:hover {
+  box-shadow: inset 0 0 0 1px rgba(17, 16, 15, 0.24);
+}
+
+.amiri-curated-col__tryon-plus {
+  color: var(--lux-charcoal);
+}
+
+.amiri-curated-col__tryon:hover {
+  border-color: var(--lux-charcoal);
+  color: var(--lux-charcoal);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+}
+
+.amiri-curated-col__arrow:hover {
+  color: var(--lux-charcoal);
+}
+
+/* Editorial Showcase Section */
+.editorial-card__eyebrow {
+  color: var(--lux-stone);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+
+.editorial-card__title {
+  font-family: var(--lux-font-editorial);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.editorial-card__controls:hover {
+  border-color: rgba(245, 242, 235, 0.38);
+}
+
+.editorial-card__counter .total-num {
+  color: var(--lux-stone);
+}
+
+.editorial-dot.active {
+  background: var(--lux-ivory);
+  box-shadow: 0 0 8px rgba(245, 242, 235, 0.5);
+}
+
+.editorial-nav-btn:hover {
+  background: var(--lux-ivory);
+  border-color: var(--lux-ivory);
+  color: var(--lux-obsidian);
+}
+
+.editorial-card__progress-bar {
+  background: linear-gradient(90deg, var(--lux-stone), var(--lux-ivory));
+}
+
+/* ==========================================================================
+   3. STORE PAGE (/home): BRAND SHOWCASE, PRODUCT GRID & PRODUCT CARDS
+   ========================================================================== */
+
+/* Brand Showcase Ring & Tiles (lets the 3D liquid water wave breathe cleanly!) */
+.brand-showcase__ring {
+  border-color: rgba(245, 242, 235, 0.12);
+  box-shadow:
+    0 0 40px rgba(0, 0, 0, 0.18),
+    inset 0 0 40px rgba(255, 255, 255, 0.02);
+}
+
+.brand-logo-card {
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.brand-logo-tilt:hover .brand-logo-card {
+  border-color: rgba(245, 242, 235, 0.65);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.62),
+    0 0 18px rgba(245, 242, 235, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.brand-logo-tilt:hover .brand-logo-image {
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.42));
+}
+
+.brand-logo-tilt.is-selected .brand-logo-card {
+  border-color: var(--lux-ivory);
+  box-shadow:
+    0 0 0 1.5px rgba(245, 242, 235, 0.8),
+    0 16px 42px rgba(0, 0, 0, 0.72),
+    0 0 24px rgba(245, 242, 235, 0.24);
+}
+
+.brand-logo-tilt.is-selected .brand-logo-glow {
+  background: radial-gradient(circle, rgba(245, 242, 235, 0.24) 0%, transparent 72%);
+}
+
+.brand-logo-tilt.is-selected .brand-logo-image {
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 12px rgba(245, 242, 235, 0.55));
+}
+
+.brand-selected-indicator {
+  background: var(--lux-ivory);
+  color: var(--lux-obsidian);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+.brand-logo-glow {
+  background: radial-gradient(circle, rgba(245, 242, 235, 0.14) 0%, transparent 70%);
+}
+
+.brand-logo-tooltip {
+  border-color: rgba(245, 242, 235, 0.24);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.78);
+}
+
+.brand-tooltip-active {
+  color: var(--lux-stone);
+}
+
+/* Store Section Headings (Editorial Serif Display) */
+.product-container .section-title,
+.main-content .section-title,
+#new-arrivals .section-title {
+  font-family: var(--lux-font-editorial);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  color: #111111;
+}
+
+.product-container .section-title::after,
+.main-content .section-title::after,
+#new-arrivals .section-title::after {
+  background: linear-gradient(90deg, transparent, rgba(17, 16, 15, 0.75), transparent);
+}
+
+/* Product Cards: eliminate purple-to-hot-pink hover sheen -> crisp editorial elevation */
+.product-card::before {
+  background: linear-gradient(
+    135deg,
+    rgba(17, 16, 15, 0.025),
+    rgba(184, 175, 162, 0.05)
+  );
+}
+
+.product-card:hover {
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.12);
+  border-color: rgba(17, 16, 15, 0.16);
+}
+
+/* Active Brand / Tag Filter Banners on Store */
+.brand-active-filter-badge,
+.tag-active-filter-badge {
+  background: linear-gradient(180deg, #ffffff 0%, var(--lux-alabaster) 100%);
+  border-color: var(--lux-hairline-light);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.07);
+}
+
+.brand-active-label,
+.tag-filter-pill-label {
+  color: var(--lux-charcoal-muted);
+}
+
+.brand-active-filter-badge .section-title.brand-active-title {
+  font-family: var(--lux-font-editorial);
+  font-weight: 500;
+  letter-spacing: 0.14em !important;
+}
+
+.tag-clear-filter-button:hover,
+.brand-clear-filter-btn:hover {
+  background: #111111;
+  border-color: #111111;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.tag-reset-btn {
+  background: #111111 !important;
+  border-color: #111111 !important;
+  color: #ffffff !important;
+}
+
+.brand-empty-icon {
+  color: var(--lux-charcoal-muted);
+}
+
+/* Product Detail minor error circle */
+.error-icon-circle {
+  background: rgba(17, 16, 15, 0.06);
+}
+
+/* ==========================================================================
+   4. USER MENU & PROFILE MODAL (MONOCHROME EDITORIAL LIGHT)
+   ========================================================================== */
+
+.user-icon-avatar-img {
+  border-color: rgba(245, 242, 235, 0.72);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.user-icon-kd-avatar {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+.user-dropdown-avatar-img {
+  border-color: #18181b;
+}
+
+.user-info-provider-tag {
+  color: var(--lux-charcoal-muted);
+}
+
+.profile-modal {
+  border-color: var(--lux-hairline-light);
+  scrollbar-color: rgba(24, 24, 27, 0.24) transparent;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+}
+
+.profile-modal::-webkit-scrollbar-thumb {
+  background: rgba(24, 24, 27, 0.22);
+}
+
+.profile-modal::-webkit-scrollbar-thumb:hover {
+  background: rgba(24, 24, 27, 0.45);
+}
+
+.profile-brand-tag {
+  color: var(--lux-charcoal);
+}
+
+.brand-dot {
+  background: var(--lux-charcoal);
+  box-shadow: none;
+}
+
+.profile-identity-card {
+  background: linear-gradient(135deg, #faf9f6 0%, #ffffff 55%, #f4f1ea 100%);
+  border-color: var(--lux-hairline-light);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.05);
+}
+
+.profile-identity-card::before {
+  background: radial-gradient(circle, rgba(184, 175, 162, 0.2) 0%, transparent 70%);
+}
+
+.profile-social-avatar {
+  border-color: #18181b;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+}
+
+.profile-kd-avatar-wrapper {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.kd-badge {
+  background: #111111;
+  color: var(--lux-ivory);
+}
+
+.role-pill--user {
+  background: rgba(24, 24, 27, 0.06);
+  border-color: rgba(24, 24, 27, 0.18);
+  color: #27272a;
+}
+
+.role-pill--admin {
+  background: #111111;
+  border-color: #111111;
+  color: var(--lux-ivory);
+}
+
+.stat-card {
+  border-color: var(--lux-hairline-light);
+}
+
+.stat-card:hover {
+  border-color: var(--lux-hairline-light-strong);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.07);
+}
+
+.highlight-purple {
+  color: #111111;
+}
+
+.profile-tab-btn.active::after {
+  background: #111111;
+  box-shadow: none;
+}
+
+.form-group input.is-editing,
+.form-group select.is-editing {
+  border-color: #18181b;
+  box-shadow: 0 0 0 1px rgba(24, 24, 27, 0.12);
+}
+
+.form-group input.is-editing:focus,
+.form-group select.is-editing:focus {
+  border-color: #09090b;
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.1);
+}
+
+.security-row {
+  background: var(--lux-alabaster);
+  border-color: #e7e4de;
+}
+
+.monospace-text {
+  color: #18181b !important;
+}
+
+.profile-save-btn {
+  background: #111111;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+.profile-save-btn:hover:not(:disabled) {
+  background: #27272a;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+
+/* ==========================================================================
+   5. FIT LAB & STYLING STUDIO (ARCHITECTURAL ATELIER PALETTE)
+   ========================================================================== */
+
+.fit-lab-auto-cutout-toggle:hover {
+  border-color: var(--lux-hairline-dark-strong);
+}
+
+.fit-lab-checkbox:checked {
+  background: var(--lux-ivory);
+  border-color: var(--lux-ivory);
+  box-shadow: 0 0 8px rgba(245, 242, 235, 0.35);
+}
+
+.fit-lab-checkbox:checked::after {
+  border-color: var(--lux-obsidian);
+}
+
+.fit-lab-active-jobs-badge {
+  background: rgba(245, 242, 235, 0.1);
+  border-color: rgba(245, 242, 235, 0.26);
+  color: var(--lux-ivory);
+}
+
+.fit-lab-btn-purple,
+.styling-btn-purple {
+  background: var(--lux-ivory);
+  color: var(--lux-obsidian);
+  border: 1px solid var(--lux-ivory);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+}
+
+.fit-lab-btn-purple:hover,
+.styling-btn-purple:hover {
+  background: var(--lux-ivory-pure);
+  color: var(--lux-obsidian);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+}
+
+.fit-lab-item-count {
+  color: var(--lux-stone);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.fit-lab-wardrobe-tab.active {
+  border-bottom-color: var(--lux-ivory);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.fit-lab-search-input:focus {
+  border-color: rgba(245, 242, 235, 0.45);
+  box-shadow: 0 0 0 2px rgba(245, 242, 235, 0.12);
+}
+
+.fit-lab-category-pill.active {
+  background: var(--lux-ivory);
+  border-color: var(--lux-ivory);
+  color: var(--lux-obsidian);
+}
+
+.fit-lab-product-card:hover {
+  border-color: var(--lux-hairline-dark-strong);
+}
+
+.fit-lab-category-tag {
+  color: var(--lux-stone);
+}
+
+.fit-lab-add-btn:hover {
+  background: var(--lux-ivory);
+  border-color: var(--lux-ivory);
+  color: var(--lux-obsidian);
+}
+
+.fit-lab-upload-box {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.fit-lab-upload-file-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--lux-ivory);
+}
+
+.fit-lab-upload-file-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(245, 242, 235, 0.5);
+}
+
+/* White canvas & lookbook frames: architectural charcoal border instead of purple neon */
+.fit-lab-canvas-frame,
+.styling-lookbook-card {
+  border-color: rgba(24, 24, 27, 0.28);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+}
+
+.fit-lab-grid-overlay,
+.styling-lookbook-grid {
+  background-image: radial-gradient(rgba(24, 24, 27, 0.14) 1.2px, transparent 1.2px);
+}
+
+.fit-lab-canvas-watermark .sub,
+.styling-card-sub {
+  color: var(--lux-charcoal-muted);
+}
+
+.fit-lab-locked-badge {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--lux-ivory);
+}
+
+.fit-lab-action-btn:hover,
+.fit-lab-action-card:hover {
+  border-color: var(--lux-hairline-dark-strong);
+}
+
+.fit-lab-action-btn.active-lock {
+  background: rgba(245, 242, 235, 0.14);
+  border-color: var(--lux-ivory);
+  color: var(--lux-ivory);
+}
+
+.fit-lab-ai-bg-card {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.fit-lab-toast.info,
+.styling-toast.info {
+  border-color: rgba(245, 242, 235, 0.3);
+  color: var(--lux-ivory);
+}
+
+/* Styling Studio details */
+.styling-badge {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: var(--lux-stone);
+}
+
+.styling-btn-outline:hover {
+  border-color: var(--lux-hairline-dark-strong);
+}
+
+.styling-btn-outline.active {
+  background: rgba(245, 242, 235, 0.14);
+  border-color: var(--lux-ivory);
+  color: var(--lux-ivory);
+}
+
+.styling-card-header {
+  border-bottom-color: rgba(17, 16, 15, 0.09);
+}
+
+.styling-card-footer {
+  border-top-color: rgba(17, 16, 15, 0.09);
+}
+
+.styling-footer-sub {
+  color: var(--lux-charcoal-muted);
+}
+
+.styling-row:hover {
+  border-color: rgba(24, 24, 27, 0.28);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.styling-row.row-empty {
+  border-color: rgba(24, 24, 27, 0.22);
+}
+
+.styling-row-tag {
+  color: var(--lux-charcoal);
+  background: rgba(24, 24, 27, 0.07);
+}
+
+.styling-row-btn-icon:hover {
+  border-color: #18181b;
+  color: #111111;
+}
+
+.styling-arrow-btn {
+  border-color: rgba(24, 24, 27, 0.24);
+  color: #18181b;
+}
+
+.styling-arrow-btn:hover {
+  background: #111111;
+  border-color: #111111;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+.styling-triplet-slot.side:hover {
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.18));
+}
+
+.styling-pin-badge {
+  border-color: rgba(24, 24, 27, 0.22);
+}
+
+.styling-pin-badge:hover {
+  border-color: #18181b;
+}
+
+.styling-pin-badge.pinned {
+  background: #f4f1ea;
+  border-color: #18181b;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+}
+
+.styling-bg-pill.processing {
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.24);
+}
+
+.styling-empty-icon {
+  background: rgba(24, 24, 27, 0.05);
+  border-color: rgba(24, 24, 27, 0.26);
+  color: #18181b;
+}
+
+.styling-empty-btn:hover .styling-empty-icon {
+  background: #111111;
+  color: #ffffff;
+}
+
+.styling-empty-btn:hover {
+  color: #111111;
+}
+
+.styling-info-item:hover {
+  border-color: var(--lux-hairline-dark-strong);
+  background: #17171b;
+}
+
+.styling-info-item.flash {
+  animation-name: luxStylingInfoFlash;
+}
+
+@keyframes luxStylingInfoFlash {
+  0% {
+    background: rgba(245, 242, 235, 0.2);
+    border-color: var(--lux-ivory);
+    box-shadow: 0 0 20px rgba(245, 242, 235, 0.22);
+    transform: scale(1.02);
+  }
+  45% {
+    background: rgba(245, 242, 235, 0.08);
+    border-color: rgba(245, 242, 235, 0.45);
+    box-shadow: 0 0 10px rgba(245, 242, 235, 0.12);
+    transform: scale(1.01);
+  }
+  100% {
+    background: #141417;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+    transform: scale(1);
+  }
+}
+
+.styling-info-tag,
+.styling-info-brand,
+.styling-accessory-price,
+.styling-summary-val.purple,
+.styling-picker-price {
+  color: var(--lux-stone);
+}
+
+.styling-info-pinned-badge,
+.styling-side-card-badge {
+  color: var(--lux-ivory);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.styling-info-action-btn:hover,
+.styling-info-add-btn:hover,
+.styling-picker-btn:hover {
+  background: var(--lux-ivory);
+  border-color: var(--lux-ivory);
+  color: var(--lux-obsidian);
+}
+
+.styling-info-action-btn.active-pin {
+  background: rgba(245, 242, 235, 0.16);
+  border-color: var(--lux-ivory);
+  color: var(--lux-ivory);
+}
+
+.styling-info-add-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--lux-ivory);
+}
+
+.styling-accessory-item:hover,
+.styling-picker-card:hover {
+  border-color: var(--lux-hairline-dark-strong);
+}
+
+.styling-modal {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.styling-modal-tab.active {
+  background: var(--lux-ivory);
+  border-color: var(--lux-ivory);
+  color: var(--lux-obsidian);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.styling-modal-search input:focus {
+  border-color: rgba(245, 242, 235, 0.45);
+  box-shadow: 0 0 0 2px rgba(245, 242, 235, 0.12);
+}
+
+.styling-picker-card.is-selected {
+  border-color: var(--lux-ivory);
+  background: rgba(245, 242, 235, 0.07);
+}
+
+.styling-upload-dropzone {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.styling-upload-dropzone:hover {
+  border-color: var(--lux-ivory);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.fit-lab-mode-tab.active {
+  border-color: rgba(245, 242, 235, 0.34);
+}
+
+.fit-lab-new-badge {
+  background: var(--lux-ivory);
+  color: var(--lux-obsidian);
+}
+
+/* ==========================================================================
+   6. VIRTUAL TRY-ON STUDIO (MONOCHROME ATELIER + SUBTLE AMETHYST SCAN LINE)
+   ========================================================================== */
+
+.vto-panel {
+  background: rgba(13, 13, 16, 0.8);
+}
+
+.vto-ai-icon-wrap {
+  background: linear-gradient(135deg, #27272a 0%, #111114 100%);
+  border: 1px solid rgba(245, 242, 235, 0.22);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+.vto-provider-tag {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--lux-stone);
+}
+
+.vto-credit-label {
+  color: var(--lux-stone);
+}
+
+.vto-homie-btn,
+.vto-generate-btn {
+  background: var(--lux-ivory);
+  color: var(--lux-obsidian);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+}
+
+.vto-homie-btn:hover,
+.vto-generate-btn:hover:not(:disabled) {
+  background: var(--lux-ivory-pure);
+  color: var(--lux-obsidian);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.56);
+}
+
+.vto-dropzone.is-dragging {
+  border-color: var(--lux-ivory);
+  background: rgba(245, 242, 235, 0.05);
+  box-shadow: 0 0 24px rgba(245, 242, 235, 0.1);
+}
+
+.vto-dropzone-icon {
+  color: var(--lux-stone);
+}
+
+/* Deliberate subtle muted amethyst whisper preserved only on the AI scan line */
+.vto-scan-line {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(168, 85, 247, 0.45),
+    var(--lux-ivory),
+    rgba(168, 85, 247, 0.45),
+    transparent
+  );
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.32);
+}
+
+.vto-product-card:hover {
+  border-color: var(--lux-hairline-dark-strong);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+}
+
+.vto-product-card.selected {
+  border-color: var(--lux-ivory);
+  background: rgba(245, 242, 235, 0.07);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.vto-product-selected-pip {
+  background: var(--lux-ivory);
+  color: var(--lux-obsidian);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.vto-product-brand,
+.vto-history-brand {
+  color: var(--lux-stone);
+}
+
+.vto-consent-checkbox {
+  accent-color: var(--lux-ivory);
+}
+
+.vto-result-tag-badge.ai,
+.vto-history-thumb-tag.ai,
+.vto-split-badge-right {
+  border-color: rgba(245, 242, 235, 0.36);
+  color: var(--lux-ivory);
+}
+
+.vto-auth-gate {
+  background: radial-gradient(
+    circle at center,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(9, 9, 11, 0.96) 70%
+  );
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+}
+
+.vto-auth-icon {
+  background: linear-gradient(135deg, #27272a 0%, #111114 100%);
+  border: 1px solid rgba(245, 242, 235, 0.22);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+.vto-modal-card,
+.vto-history-detail-modal {
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.88);
+}
+
+.vto-history-nav-btn {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--lux-ivory);
+}
+
+.vto-subview-btn.active {
+  background: var(--lux-ivory);
+  color: var(--lux-obsidian);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.38);
+}
+
+.vto-history-retention-banner {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.vto-history-icon-badge {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: var(--lux-ivory);
+}
+
+.vto-history-pill:hover {
+  border-color: var(--lux-hairline-dark-strong);
+}
+
+.vto-history-pill.active {
+  background: rgba(245, 242, 235, 0.16);
+  border-color: var(--lux-ivory);
+  color: var(--lux-ivory-pure);
+}
+
+.vto-history-card:hover {
+  border-color: var(--lux-hairline-dark-strong);
+}
+
+.vto-status-badge.tone-queued {
+  background: rgba(245, 242, 235, 0.1);
+  border-color: rgba(245, 242, 235, 0.28);
+  color: var(--lux-ivory);
+}
+
+.vto-history-empty-state {
+  border-color: rgba(255, 255, 255, 0.2);
+}
