@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, ArrowRight } from 'lucide-react';
 import { getCampaignCuratedProducts, getAllProducts } from '../../services/api';
 import { getFixedUnitVND } from '../../utils/priceUtils';
 import useIsMobile from '../../hooks/useIsMobile';
+import QuickViewModal from '../../components/QuickViewModal/QuickViewModal';
 import './CampaignCuratedProductsSection.css';
 
 /**
@@ -32,7 +33,7 @@ const formatPrice = (price, product) => {
  * - Bottom-right: clean "1 / 4" counter
  * - Bottom-left: product title and price
  */
-const CuratedColumn = ({ product }) => {
+const CuratedColumn = ({ product, onQuickView }) => {
   const navigate = useNavigate();
   const [activeImgIndex, setActiveImgIndex] = useState(0);
 
@@ -57,7 +58,11 @@ const CuratedColumn = ({ product }) => {
   const currentImg = images[activeImgIndex] || images[0];
 
   const handleColumnClick = (e) => {
-    if (e.target.closest('.amiri-curated-col__tryon') || e.target.closest('.amiri-curated-col__arrow')) {
+    if (
+      e.target.closest('.amiri-curated-col__tryon') ||
+      e.target.closest('.amiri-curated-col__qv') ||
+      e.target.closest('.amiri-curated-col__arrow')
+    ) {
       return;
     }
     if (productId) {
@@ -92,16 +97,33 @@ const CuratedColumn = ({ product }) => {
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter') handleColumnClick(e); }}
     >
-      {/* Top Left "+ Try-On" Crisp Button */}
-      <button 
-        type="button" 
-        className="amiri-curated-col__tryon"
-        onClick={handleTryOn}
-        title="Thử đồ ảo với Fit Lab"
-      >
-        <span className="amiri-curated-col__tryon-plus">+</span>
-        <span>Try-On</span>
-      </button>
+      {/* Top Left Action Strip: "+ Try-On" & "Xem nhanh" */}
+      <div className="amiri-curated-col__top-actions">
+        <button 
+          type="button" 
+          className="amiri-curated-col__tryon"
+          onClick={handleTryOn}
+          title="Thử đồ ảo với Fit Lab"
+        >
+          <span className="amiri-curated-col__tryon-plus">+</span>
+          <span>Try-On</span>
+        </button>
+        {product && onQuickView && (
+          <button
+            type="button"
+            className="amiri-curated-col__qv"
+            onClick={(e) => {
+              e.stopPropagation();
+              onQuickView(product);
+            }}
+            title="Xem nhanh chi tiết & soi ảnh"
+            aria-label="Xem nhanh sản phẩm"
+          >
+            <Eye size={12} strokeWidth={1.9} />
+            <span>Xem nhanh</span>
+          </button>
+        )}
+      </div>
 
       {/* Center Product Image */}
       <div className="amiri-curated-col__image-wrap">
@@ -139,9 +161,12 @@ const CuratedColumn = ({ product }) => {
         )}
       </div>
 
-      {/* Bottom Info: Title & Price on Left, Counter on Right */}
+      {/* Bottom Info: Brand, Title & Price on Left, Counter on Right */}
       <div className="amiri-curated-col__bottom">
         <div className="amiri-curated-col__info">
+          {product?.brand && (
+            <span className="amiri-curated-col__brand">{product.brand}</span>
+          )}
           <p className="amiri-curated-col__name">
             {product?.name || 'AMIRI Luxury Item'}
           </p>
@@ -167,11 +192,13 @@ const CuratedColumn = ({ product }) => {
  * - Zero margin, zero card padding, clean hairline dividers
  */
 const CampaignCuratedProductsSection = () => {
+  const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [bestSellers, setBestSellers] = useState([]);
   const [featured, setFeatured] = useState([]);
   const [bestSellersPage, setBestSellersPage] = useState(0);
   const [featuredPage, setFeaturedPage] = useState(0);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -237,6 +264,9 @@ const CampaignCuratedProductsSection = () => {
             <h2 className="amiri-curated-header-title">SHOP BEST SELLERS</h2>
             {totalBSPages > 1 && (
               <div className="amiri-curated-header-nav">
+                <span className="amiri-curated-page-num">
+                  {String(bestSellersPage + 1).padStart(2, '0')} / {String(totalBSPages).padStart(2, '0')}
+                </span>
                 <button
                   type="button"
                   className="amiri-curated-header-arrow"
@@ -257,8 +287,8 @@ const CampaignCuratedProductsSection = () => {
             )}
           </div>
           <div className="amiri-curated-grid amiri-curated-grid--mobile-2col">
-            <CuratedColumn product={visibleBestSellers[0]} />
-            <CuratedColumn product={visibleBestSellers[1]} />
+            <CuratedColumn product={visibleBestSellers[0]} onQuickView={setQuickViewProduct} />
+            <CuratedColumn product={visibleBestSellers[1]} onQuickView={setQuickViewProduct} />
           </div>
         </div>
 
@@ -268,6 +298,9 @@ const CampaignCuratedProductsSection = () => {
             <h2 className="amiri-curated-header-title">SHOP HIGHLIGHTS</h2>
             {totalFeatPages > 1 && (
               <div className="amiri-curated-header-nav">
+                <span className="amiri-curated-page-num">
+                  {String(featuredPage + 1).padStart(2, '0')} / {String(totalFeatPages).padStart(2, '0')}
+                </span>
                 <button
                   type="button"
                   className="amiri-curated-header-arrow"
@@ -288,10 +321,27 @@ const CampaignCuratedProductsSection = () => {
             )}
           </div>
           <div className="amiri-curated-grid amiri-curated-grid--mobile-2col">
-            <CuratedColumn product={visibleFeatured[0]} />
-            <CuratedColumn product={visibleFeatured[1]} />
+            <CuratedColumn product={visibleFeatured[0]} onQuickView={setQuickViewProduct} />
+            <CuratedColumn product={visibleFeatured[1]} onQuickView={setQuickViewProduct} />
           </div>
         </div>
+
+        <div className="amiri-curated-footer-cta">
+          <button
+            type="button"
+            className="amiri-curated-explore-btn"
+            onClick={() => navigate('/home')}
+          >
+            <span>KHÁM PHÁ TOÀN BỘ CỬA HÀNG</span>
+            <ArrowRight size={14} />
+          </button>
+        </div>
+
+        <QuickViewModal
+          product={quickViewProduct}
+          isOpen={Boolean(quickViewProduct)}
+          onClose={() => setQuickViewProduct(null)}
+        />
       </section>
     );
   }
@@ -306,6 +356,9 @@ const CampaignCuratedProductsSection = () => {
           <h2 className="amiri-curated-header-title">SHOP BEST SELLERS</h2>
           {totalBSPages > 1 && (
             <div className="amiri-curated-header-nav">
+              <span className="amiri-curated-page-num">
+                {String(bestSellersPage + 1).padStart(2, '0')} / {String(totalBSPages).padStart(2, '0')}
+              </span>
               <button 
                 type="button" 
                 className="amiri-curated-header-arrow"
@@ -331,6 +384,9 @@ const CampaignCuratedProductsSection = () => {
           <h2 className="amiri-curated-header-title">SHOP HIGHLIGHTS</h2>
           {totalFeatPages > 1 && (
             <div className="amiri-curated-header-nav">
+              <span className="amiri-curated-page-num">
+                {String(featuredPage + 1).padStart(2, '0')} / {String(totalFeatPages).padStart(2, '0')}
+              </span>
               <button 
                 type="button" 
                 className="amiri-curated-header-arrow"
@@ -354,11 +410,29 @@ const CampaignCuratedProductsSection = () => {
 
       {/* 4 Full-Bleed Edge-to-Edge Columns */}
       <div className="amiri-curated-grid">
-        <CuratedColumn product={visibleBestSellers[0]} />
-        <CuratedColumn product={visibleBestSellers[1]} />
-        <CuratedColumn product={visibleFeatured[0]} />
-        <CuratedColumn product={visibleFeatured[1]} />
+        <CuratedColumn product={visibleBestSellers[0]} onQuickView={setQuickViewProduct} />
+        <CuratedColumn product={visibleBestSellers[1]} onQuickView={setQuickViewProduct} />
+        <CuratedColumn product={visibleFeatured[0]} onQuickView={setQuickViewProduct} />
+        <CuratedColumn product={visibleFeatured[1]} onQuickView={setQuickViewProduct} />
       </div>
+
+      {/* Full-width Editorial Explore All Footer Bar */}
+      <div className="amiri-curated-footer-cta">
+        <button
+          type="button"
+          className="amiri-curated-explore-btn"
+          onClick={() => navigate('/home')}
+        >
+          <span>KHÁM PHÁ TOÀN BỘ BỘ SƯU TẬP CỬA HÀNG</span>
+          <ArrowRight size={15} />
+        </button>
+      </div>
+
+      <QuickViewModal
+        product={quickViewProduct}
+        isOpen={Boolean(quickViewProduct)}
+        onClose={() => setQuickViewProduct(null)}
+      />
 
     </section>
   );

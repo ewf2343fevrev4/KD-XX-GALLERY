@@ -23,7 +23,12 @@ import {
   Shirt,
   Scissors,
   Info,
-  Maximize2
+  Maximize2,
+  ZoomIn,
+  Eye,
+  ArrowUpRight,
+  Layers,
+  Tag
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
@@ -33,9 +38,15 @@ import {
   getFixedUnitVND,
   isFreeShippingItem
 } from '../../utils/priceUtils';
+import {
+  resolveColorSwatch,
+  inferProductFit,
+  isNonDigitalProduct
+} from '../../utils/productHelpers';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ProductCard from '../../components/ProductCard';
+import QuickViewModal from '../../components/QuickViewModal/QuickViewModal';
 import ProductReviewsSection from './ProductReviewsSection';
 import './ProductDetail.css';
 
@@ -55,9 +66,16 @@ export default function ProductDetailPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Gallery state
+  // Gallery & inspection zoom state
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [isZoomActive, setIsZoomActive] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
+  const [lightboxZoomed, setLightboxZoomed] = useState(false);
+  const [lightboxOrigin, setLightboxOrigin] = useState({ x: 50, y: 50 });
+  const [showStickyBuyBar, setShowStickyBuyBar] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [lookAddedId, setLookAddedId] = useState(null);
 
   // Variant & purchase state
   const [selectedSize, setSelectedSize] = useState('');
@@ -108,6 +126,22 @@ export default function ProductDetailPage({
   const sizeSelectorRef = useRef(null);
   const colorSelectorRef = useRef(null);
   const galleryTouchStartXRef = useRef(null);
+  const viewportRef = useRef(null);
+  const lightboxWrapRef = useRef(null);
+
+  // Desktop sticky quick-buy bar visibility on scroll
+  useEffect(() => {
+    const onScroll = () => {
+      setShowStickyBuyBar(window.scrollY > 640);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Reset lightbox zoom when changing image or closing
+  useEffect(() => {
+    setLightboxZoomed(false);
+  }, [selectedImageIndex, isLightboxOpen]);
 
   // Scroll to top and load product on ID change
   useEffect(() => {
@@ -323,6 +357,7 @@ export default function ProductDetailPage({
     // First priority: same category, excluding current product
     let list = catalog.filter(p => 
       (p._id || p.id) !== productId && 
+      isNonDigitalProduct(p) &&
       p.category && 
       p.category.toLowerCase() === product.category?.toLowerCase()
     );
@@ -331,6 +366,7 @@ export default function ProductDetailPage({
     if (list.length < 4) {
       const others = catalog.filter(p => 
         (p._id || p.id) !== productId && 
+        isNonDigitalProduct(p) &&
         !list.some(item => (item._id || item.id) === (p._id || p.id))
       );
       list = [...list, ...others];
@@ -338,6 +374,76 @@ export default function ProductDetailPage({
 
     return list.slice(0, 4);
   }, [product, catalog, productId]);
+
+  // Complete The Look: complementary cross-category styling suggestions
+  const completeTheLookItems = useMemo(() => {
+    if (!product || !catalog.length || !isNonDigitalProduct(product)) return [];
+    const currentCat = String(product.category || '').toLowerCase();
+    const candidates = catalog.filter(
+      (p) => (p._id || p.id) !== productId && isNonDigitalProduct(p)
+    );
+
+    // Prioritize items from DIFFERENT categories (e.g. pairing outerwear with shoes & accessories)
+    const crossCategory = [];
+    const seenCats = new Set([currentCat]);
+
+    for (const item of candidates) {
+      const itemCat = String(item.category || '').toLowerCase();
+      if (itemCat && !seenCats.has(itemCat)) {
+        crossCategory.push(item);
+        seenCats.add(itemCat);
+      }
+      if (crossCategory.length >= 3) break;
+    }
+
+    if (crossCategory.length < 3) {
+      for (const item of candidates) {
+        if (!crossCategory.some((c) => (c._id || c.id) === (item._id || item.id))) {
+          const itemCat = String(item.category || '').toLowerCase();
+          if (itemCat !== currentCat) {
+            crossCategory.push(item);
+          }
+        }
+        if (crossCategory.length >= 3) break;
+      }
+    }
+
+    return crossCategory.slice(0, 3);
+  }, [product, catalog, productId]);
+
+  const productTags = useMemo(() => parseArrayField(product?.tags), [product]);
+  const canTryOnProduct = isNonDigitalProduct(product);
+
+  const handleViewportMouseMove = (e) => {
+    if (!viewportRef.current) return;
+    const rect = viewportRef.current.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    setZoomOrigin({ x, y });
+  };
+
+  const handleLightboxMouseMove = (e) => {
+    if (!lightboxZoomed || !lightboxWrapRef.current) return;
+    const rect = lightboxWrapRef.current.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    setLightboxOrigin({ x, y });
+  };
+
+  const handleQuickAddLookItem = (e, item) => {
+    e.stopPropagation();
+    const itemId = item._id || item.id;
+    const itemImg = item.images?.[0] || item.image || '/placeholder.jpg';
+    addToCart({
+      ...item,
+      id: itemId,
+      productId: itemId,
+      image: itemImg,
+      quantity: 1
+    });
+    setLookAddedId(itemId);
+    setTimeout(() => setLookAddedId(null), 1600);
+  };
 
   // Gallery handlers
   const handlePrevImage = (e) => {
@@ -470,7 +576,60 @@ export default function ProductDetailPage({
             </div>
           </div>
         </div>
-        <Footer />
+        {/* ================= DESKTOP STICKY QUICK-BUY BAR ================= */}
+      <div className={`detail-sticky-bar ${showStickyBuyBar ? 'is-visible' : ''}`} aria-hidden={!showStickyBuyBar}>
+        <div className="detail-sticky-inner">
+          <div className="detail-sticky-left">
+            <img
+              src={allImages[0]}
+              alt={product.name}
+              className="detail-sticky-thumb"
+              referrerPolicy="no-referrer"
+            />
+            <div className="detail-sticky-meta">
+              <span className="detail-sticky-brand">{product.brand || 'KD-XX STUDIO'}</span>
+              <strong className="detail-sticky-name">{product.name}</strong>
+            </div>
+          </div>
+
+          <div className="detail-sticky-right">
+            {(selectedSize || selectedColor) && (
+              <span className="detail-sticky-variant">
+                {[selectedColor, selectedSize ? `Size ${selectedSize}` : ''].filter(Boolean).join(' · ')}
+              </span>
+            )}
+            <span className="detail-sticky-price">{formatProductPrice(product, quantity)}</span>
+            {canTryOnProduct && (
+              <button
+                type="button"
+                className="detail-sticky-tryon"
+                onClick={() => navigate(`/fit-lab?product=${productId}`)}
+              >
+                <Sparkles size={14} />
+                <span>Try-On</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="detail-sticky-buy"
+              disabled={isOutOfStock}
+              onClick={handleAddToCart}
+            >
+              <ShoppingBag size={15} />
+              <span>{isOutOfStock ? 'HẾT HÀNG' : 'THÊM VÀO GIỎ'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Shared QuickViewModal for Complete The Look & Related Products */}
+      <QuickViewModal
+        product={quickViewProduct}
+        isOpen={Boolean(quickViewProduct)}
+        onClose={() => setQuickViewProduct(null)}
+      />
+
+      <Footer />
       </div>
     );
   }
@@ -508,7 +667,60 @@ export default function ProductDetailPage({
             </div>
           </div>
         </main>
-        <Footer />
+        {/* ================= DESKTOP STICKY QUICK-BUY BAR ================= */}
+      <div className={`detail-sticky-bar ${showStickyBuyBar ? 'is-visible' : ''}`} aria-hidden={!showStickyBuyBar}>
+        <div className="detail-sticky-inner">
+          <div className="detail-sticky-left">
+            <img
+              src={allImages[0]}
+              alt={product.name}
+              className="detail-sticky-thumb"
+              referrerPolicy="no-referrer"
+            />
+            <div className="detail-sticky-meta">
+              <span className="detail-sticky-brand">{product.brand || 'KD-XX STUDIO'}</span>
+              <strong className="detail-sticky-name">{product.name}</strong>
+            </div>
+          </div>
+
+          <div className="detail-sticky-right">
+            {(selectedSize || selectedColor) && (
+              <span className="detail-sticky-variant">
+                {[selectedColor, selectedSize ? `Size ${selectedSize}` : ''].filter(Boolean).join(' · ')}
+              </span>
+            )}
+            <span className="detail-sticky-price">{formatProductPrice(product, quantity)}</span>
+            {canTryOnProduct && (
+              <button
+                type="button"
+                className="detail-sticky-tryon"
+                onClick={() => navigate(`/fit-lab?product=${productId}`)}
+              >
+                <Sparkles size={14} />
+                <span>Try-On</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="detail-sticky-buy"
+              disabled={isOutOfStock}
+              onClick={handleAddToCart}
+            >
+              <ShoppingBag size={15} />
+              <span>{isOutOfStock ? 'HẾT HÀNG' : 'THÊM VÀO GIỎ'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Shared QuickViewModal for Complete The Look & Related Products */}
+      <QuickViewModal
+        product={quickViewProduct}
+        isOpen={Boolean(quickViewProduct)}
+        onClose={() => setQuickViewProduct(null)}
+      />
+
+      <Footer />
       </div>
     );
   }
@@ -598,10 +810,14 @@ export default function ProductDetailPage({
                   )}
                 </div>
 
-                {/* Main Image with Zoom Trigger + Mobile Touch Swipe */}
+                {/* Main Image with Interactive 2.5x Hover Zoom Loupe + Lightbox + Touch Swipe */}
                 <div 
-                  className="gallery-main-viewport"
+                  ref={viewportRef}
+                  className={`gallery-main-viewport ${isZoomActive ? 'is-loupe-zoomed' : ''}`}
                   onClick={() => setIsLightboxOpen(true)}
+                  onMouseEnter={() => setIsZoomActive(true)}
+                  onMouseLeave={() => setIsZoomActive(false)}
+                  onMouseMove={handleViewportMouseMove}
                   onTouchStart={(e) => {
                     if (allImages.length <= 1) return;
                     galleryTouchStartXRef.current = e.touches?.[0]?.clientX ?? null;
@@ -618,18 +834,35 @@ export default function ProductDetailPage({
                     }
                     galleryTouchStartXRef.current = null;
                   }}
-                  title="Nhấn để phóng to ảnh"
+                  title="Di chuột để soi chi tiết 2.5× · Nhấn để mở toàn màn hình"
                 >
                   <img 
                     src={allImages[selectedImageIndex]} 
                     alt={product.name}
                     className="gallery-main-img"
                     referrerPolicy="no-referrer"
+                    style={
+                      isZoomActive
+                        ? {
+                            transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                            transform: 'scale(2.45)'
+                          }
+                        : undefined
+                    }
                     onError={(e) => { e.target.src = '/placeholder.jpg'; }}
                   />
                   <div className="gallery-zoom-hint">
-                    <Maximize2 size={13} strokeWidth={1.75} />
-                    <span>Xem ảnh lớn</span>
+                    {isZoomActive ? (
+                      <>
+                        <ZoomIn size={13} strokeWidth={1.85} />
+                        <span>Đang soi chi tiết 2.5× · Nhấn để phóng lớn</span>
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 size={13} strokeWidth={1.75} />
+                        <span>Di chuột soi 2.5× · Xem ảnh lớn</span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -782,7 +1015,7 @@ export default function ProductDetailPage({
                         <span 
                           className="detail-color-swatch" 
                           style={{
-                            backgroundColor: color.toLowerCase() === 'white' ? '#f5f5f5' : color.toLowerCase() === 'black' ? '#111115' : color.toLowerCase()
+                            background: resolveColorSwatch(color)
                           }}
                         />
                         <span className="detail-color-name">{color}</span>
@@ -926,6 +1159,62 @@ export default function ProductDetailPage({
               </button>
             </div>
 
+            {/* Direct AI Virtual Try-On CTA (Fit Lab Studio) */}
+            {canTryOnProduct && (
+              <button
+                type="button"
+                className="detail-btn-tryon"
+                onClick={() => navigate(`/fit-lab?product=${productId}`)}
+              >
+                <Sparkles size={16} strokeWidth={1.85} />
+                <span>THỬ SẢN PHẨM NÀY BẰNG AI (FIT LAB STUDIO)</span>
+                <ArrowUpRight size={15} strokeWidth={1.85} />
+              </button>
+            )}
+
+            {/* Architectural Product Dossier Matrix (Quick Inspection Specs) */}
+            <div className="detail-dossier-card" aria-label="Hồ sơ sản phẩm">
+              <div className="detail-dossier-header">
+                <Layers size={14} strokeWidth={1.75} />
+                <span>HỒ SƠ SẢN PHẨM · PRODUCT DOSSIER</span>
+              </div>
+              <div className="detail-dossier-grid">
+                <div className="detail-dossier-cell">
+                  <span className="detail-dossier-k">THƯƠNG HIỆU</span>
+                  <span className="detail-dossier-v">{product.brand || 'KD-XX STUDIO'}</span>
+                </div>
+                <div className="detail-dossier-cell">
+                  <span className="detail-dossier-k">FORM DÁNG / FIT</span>
+                  <span className="detail-dossier-v">{inferProductFit(product)}</span>
+                </div>
+                <div className="detail-dossier-cell">
+                  <span className="detail-dossier-k">MÃ SẢN PHẨM (SKU)</span>
+                  <span className="detail-dossier-v">
+                    {product.sku || String(productId || '').slice(-8).toUpperCase()}
+                  </span>
+                </div>
+                <div className="detail-dossier-cell">
+                  <span className="detail-dossier-k">HÌNH ẢNH CHI TIẾT</span>
+                  <span className="detail-dossier-v">{allImages.length} góc ảnh HD · Zoom 2.5×</span>
+                </div>
+              </div>
+              {productTags.length > 0 && (
+                <div className="detail-dossier-tags">
+                  <Tag size={12} strokeWidth={1.8} />
+                  {productTags.slice(0, 6).map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      className="detail-dossier-tag-pill"
+                      onClick={() => navigate(`/home?tag=${encodeURIComponent(tag)}`)}
+                    >
+                      #{tag}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Luxury Service Highlights */}
             <div className="luxury-perks-box">
               <div className="perk-item">
@@ -1056,6 +1345,95 @@ export default function ProductDetailPage({
           </section>
         </div>
 
+        {/* ================= COMPLETE THE LOOK (ATELIER STYLING) ================= */}
+        {completeTheLookItems.length > 0 && (
+          <section className="detail-look-section" aria-label="Gợi ý phối trọn bộ">
+            <div className="detail-look-header">
+              <div>
+                <span className="detail-look-eyebrow">ATELIER STYLING · COMPLETE THE LOOK</span>
+                <h2 className="detail-look-title">PHỐI TRỌN BỘ CÙNG SẢN PHẨM NÀY</h2>
+              </div>
+              <button
+                type="button"
+                className="detail-look-fitlab-btn"
+                onClick={() => navigate(`/fit-lab?product=${productId}`)}
+              >
+                <Sparkles size={14} />
+                <span>PHỐI ĐỒ TRONG FIT LAB</span>
+                <ArrowUpRight size={14} />
+              </button>
+            </div>
+
+            <div className="detail-look-grid">
+              {completeTheLookItems.map((item) => {
+                const itemId = item._id || item.id;
+                const itemImg = item.images?.[0] || item.image || '/placeholder.jpg';
+                const isAdded = lookAddedId === itemId;
+                return (
+                  <div
+                    key={itemId}
+                    className="detail-look-card"
+                    onClick={() => navigate(`/products/${itemId}`)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') navigate(`/products/${itemId}`);
+                    }}
+                  >
+                    <div className="detail-look-media">
+                      <img
+                        src={itemImg}
+                        alt={item.name}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.src = '/placeholder.jpg';
+                        }}
+                      />
+                      <span className="detail-look-cat">{(item.category || 'ITEM').toUpperCase()}</span>
+                    </div>
+                    <div className="detail-look-body">
+                      <span className="detail-look-brand">{item.brand || 'KD-XX'}</span>
+                      <h3 className="detail-look-name">{item.name}</h3>
+                      <p className="detail-look-price">{formatProductPrice(item)}</p>
+                      <div className="detail-look-actions">
+                        <button
+                          type="button"
+                          className="detail-look-btn detail-look-btn--qv"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setQuickViewProduct(item);
+                          }}
+                        >
+                          <Eye size={13} />
+                          <span>Xem nhanh</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`detail-look-btn detail-look-btn--add ${isAdded ? 'is-added' : ''}`}
+                          onClick={(e) => handleQuickAddLookItem(e, item)}
+                        >
+                          {isAdded ? (
+                            <>
+                              <Check size={13} />
+                              <span>Đã thêm</span>
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingBag size={13} />
+                              <span>Thêm</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         {/* ================= CUSTOMER REVIEWS & RATINGS SECTION ================= */}
         <ProductReviewsSection
           productId={product._id}
@@ -1079,7 +1457,11 @@ export default function ProductDetailPage({
 
             <div className="related-products-grid">
               {relatedProducts.map(relProduct => (
-                <ProductCard key={relProduct._id || relProduct.id} product={relProduct} />
+                <ProductCard
+                  key={relProduct._id || relProduct.id}
+                  product={relProduct}
+                  onQuickView={setQuickViewProduct}
+                />
               ))}
             </div>
           </section>
@@ -1120,12 +1502,30 @@ export default function ProductDetailPage({
               </>
             )}
 
-            <div className="lightbox-image-wrap">
+            <div
+              ref={lightboxWrapRef}
+              className={`lightbox-image-wrap ${lightboxZoomed ? 'is-zoomed' : ''}`}
+              onClick={() => setLightboxZoomed((z) => !z)}
+              onMouseMove={handleLightboxMouseMove}
+              title={lightboxZoomed ? 'Nhấn để thu về 1×' : 'Nhấn vào ảnh để soi cận 2.2×'}
+            >
               <img 
                 src={allImages[selectedImageIndex]} 
                 alt={product.name}
                 className="lightbox-img"
+                style={
+                  lightboxZoomed
+                    ? {
+                        transformOrigin: `${lightboxOrigin.x}% ${lightboxOrigin.y}%`,
+                        transform: 'scale(2.25)'
+                      }
+                    : undefined
+                }
               />
+              <div className="lightbox-zoom-badge">
+                <ZoomIn size={13} />
+                <span>{lightboxZoomed ? 'Đang zoom 2.25× · Nhấn để thu lại' : 'Nhấn vào ảnh để soi cận 2.25×'}</span>
+              </div>
             </div>
 
             {/* Bottom thumbnail strip in lightbox */}
@@ -1299,6 +1699,59 @@ export default function ProductDetailPage({
           </div>
         </div>
       )}
+
+      {/* ================= DESKTOP STICKY QUICK-BUY BAR ================= */}
+      <div className={`detail-sticky-bar ${showStickyBuyBar ? 'is-visible' : ''}`} aria-hidden={!showStickyBuyBar}>
+        <div className="detail-sticky-inner">
+          <div className="detail-sticky-left">
+            <img
+              src={allImages[0]}
+              alt={product.name}
+              className="detail-sticky-thumb"
+              referrerPolicy="no-referrer"
+            />
+            <div className="detail-sticky-meta">
+              <span className="detail-sticky-brand">{product.brand || 'KD-XX STUDIO'}</span>
+              <strong className="detail-sticky-name">{product.name}</strong>
+            </div>
+          </div>
+
+          <div className="detail-sticky-right">
+            {(selectedSize || selectedColor) && (
+              <span className="detail-sticky-variant">
+                {[selectedColor, selectedSize ? `Size ${selectedSize}` : ''].filter(Boolean).join(' · ')}
+              </span>
+            )}
+            <span className="detail-sticky-price">{formatProductPrice(product, quantity)}</span>
+            {canTryOnProduct && (
+              <button
+                type="button"
+                className="detail-sticky-tryon"
+                onClick={() => navigate(`/fit-lab?product=${productId}`)}
+              >
+                <Sparkles size={14} />
+                <span>Try-On</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="detail-sticky-buy"
+              disabled={isOutOfStock}
+              onClick={handleAddToCart}
+            >
+              <ShoppingBag size={15} />
+              <span>{isOutOfStock ? 'HẾT HÀNG' : 'THÊM VÀO GIỎ'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Shared QuickViewModal for Complete The Look & Related Products */}
+      <QuickViewModal
+        product={quickViewProduct}
+        isOpen={Boolean(quickViewProduct)}
+        onClose={() => setQuickViewProduct(null)}
+      />
 
       <Footer />
     </div>

@@ -941,6 +941,10 @@
     margin-bottom: 10px !important;
   }
 
+  .pc-price-swatch-row .product-price {
+    margin-bottom: 0 !important;
+  }
+
   .product-description {
     display: none !important;
   }
