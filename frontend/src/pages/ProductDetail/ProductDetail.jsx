@@ -576,60 +576,7 @@ export default function ProductDetailPage({
             </div>
           </div>
         </div>
-        {/* ================= DESKTOP STICKY QUICK-BUY BAR ================= */}
-      <div className={`detail-sticky-bar ${showStickyBuyBar ? 'is-visible' : ''}`} aria-hidden={!showStickyBuyBar}>
-        <div className="detail-sticky-inner">
-          <div className="detail-sticky-left">
-            <img
-              src={allImages[0]}
-              alt={product.name}
-              className="detail-sticky-thumb"
-              referrerPolicy="no-referrer"
-            />
-            <div className="detail-sticky-meta">
-              <span className="detail-sticky-brand">{product.brand || 'KD-XX STUDIO'}</span>
-              <strong className="detail-sticky-name">{product.name}</strong>
-            </div>
-          </div>
-
-          <div className="detail-sticky-right">
-            {(selectedSize || selectedColor) && (
-              <span className="detail-sticky-variant">
-                {[selectedColor, selectedSize ? `Size ${selectedSize}` : ''].filter(Boolean).join(' · ')}
-              </span>
-            )}
-            <span className="detail-sticky-price">{formatProductPrice(product, quantity)}</span>
-            {canTryOnProduct && (
-              <button
-                type="button"
-                className="detail-sticky-tryon"
-                onClick={() => navigate(`/fit-lab?product=${productId}`)}
-              >
-                <Sparkles size={14} />
-                <span>Try-On</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="detail-sticky-buy"
-              disabled={isOutOfStock}
-              onClick={handleAddToCart}
-            >
-              <ShoppingBag size={15} />
-              <span>{isOutOfStock ? 'HẾT HÀNG' : 'THÊM VÀO GIỎ'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Shared QuickViewModal for Complete The Look & Related Products */}
-      <QuickViewModal
-        product={quickViewProduct}
-        isOpen={Boolean(quickViewProduct)}
-        onClose={() => setQuickViewProduct(null)}
-      />
-
-      <Footer />
+        <Footer />
       </div>
     );
   }
@@ -667,60 +614,7 @@ export default function ProductDetailPage({
             </div>
           </div>
         </main>
-        {/* ================= DESKTOP STICKY QUICK-BUY BAR ================= */}
-      <div className={`detail-sticky-bar ${showStickyBuyBar ? 'is-visible' : ''}`} aria-hidden={!showStickyBuyBar}>
-        <div className="detail-sticky-inner">
-          <div className="detail-sticky-left">
-            <img
-              src={allImages[0]}
-              alt={product.name}
-              className="detail-sticky-thumb"
-              referrerPolicy="no-referrer"
-            />
-            <div className="detail-sticky-meta">
-              <span className="detail-sticky-brand">{product.brand || 'KD-XX STUDIO'}</span>
-              <strong className="detail-sticky-name">{product.name}</strong>
-            </div>
-          </div>
-
-          <div className="detail-sticky-right">
-            {(selectedSize || selectedColor) && (
-              <span className="detail-sticky-variant">
-                {[selectedColor, selectedSize ? `Size ${selectedSize}` : ''].filter(Boolean).join(' · ')}
-              </span>
-            )}
-            <span className="detail-sticky-price">{formatProductPrice(product, quantity)}</span>
-            {canTryOnProduct && (
-              <button
-                type="button"
-                className="detail-sticky-tryon"
-                onClick={() => navigate(`/fit-lab?product=${productId}`)}
-              >
-                <Sparkles size={14} />
-                <span>Try-On</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="detail-sticky-buy"
-              disabled={isOutOfStock}
-              onClick={handleAddToCart}
-            >
-              <ShoppingBag size={15} />
-              <span>{isOutOfStock ? 'HẾT HÀNG' : 'THÊM VÀO GIỎ'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Shared QuickViewModal for Complete The Look & Related Products */}
-      <QuickViewModal
-        product={quickViewProduct}
-        isOpen={Boolean(quickViewProduct)}
-        onClose={() => setQuickViewProduct(null)}
-      />
-
-      <Footer />
+        <Footer />
       </div>
     );
   }

@@ -98,7 +98,8 @@ export function resolveColorSwatch(colorName = '') {
 
 export function inferProductFit(product) {
   if (!product) return 'Tailored Streetwear Fit';
-  const combined = `${product.name || ''} ${product.subCategory || ''} ${product.description || ''} ${(product.tags || []).join(' ')}`.toLowerCase();
+  const tagsStr = parseProductListField(product.tags).join(' ');
+  const combined = `${product.name || ''} ${product.subCategory || ''} ${product.description || ''} ${tagsStr}`.toLowerCase();
   const cat = String(product.category || '').toLowerCase();
 
   if (product.isDigital) return 'Digital Support Item';

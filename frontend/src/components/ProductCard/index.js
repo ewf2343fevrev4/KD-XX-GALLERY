@@ -23,17 +23,19 @@ const ProductCard = ({ product, onQuickView }) => {
   const [addedFlash, setAddedFlash] = useState(false);
   const [localQuickViewOpen, setLocalQuickViewOpen] = useState(false);
 
-  const productId = product._id || product.id;
+  const productId = product?._id || product?.id;
   const images = useMemo(() => getProductImages(product), [product]);
-  const sizes = useMemo(() => parseProductListField(product.sizes), [product.sizes]);
-  const colors = useMemo(() => parseProductListField(product.colors), [product.colors]);
+  const sizes = useMemo(() => parseProductListField(product?.sizes), [product?.sizes]);
+  const colors = useMemo(() => parseProductListField(product?.colors), [product?.colors]);
   const hasMultipleImages = images.length > 1;
   const canTryOn = isNonDigitalProduct(product);
 
-  const stock = typeof product.stock === 'number' ? product.stock : 0;
-  const isOutOfStock = stock <= 0 || product.inStock === false;
+  const stock = typeof product?.stock === 'number' ? product.stock : 0;
+  const isOutOfStock = stock <= 0 || product?.inStock === false;
   const isLowStock = !isOutOfStock && stock > 0 && stock <= 5;
-  const isWishlisted = isInWishlist(productId);
+  const isWishlisted = productId ? isInWishlist(productId) : false;
+
+  if (!product) return null;
 
   // When hovering a multi-angle card, automatically reveal angle #2 unless user picked a specific dot
   const displayedIdx =
