@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
@@ -8,6 +8,19 @@ import CampaignVideoSection from './CampaignVideoSection';
 import CampaignCuratedProductsSection from './CampaignCuratedProductsSection';
 import EditorialShowcaseSection from './EditorialShowcaseSection';
 import './CampaignPage.css';
+
+const CAMPAIGN_MEDIA_CACHE_KEY = 'kdxx_campaign_media_cache_v1';
+
+const readCachedCampaignMedia = () => {
+  try {
+    const raw = localStorage.getItem(CAMPAIGN_MEDIA_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+};
 
 const scrollToTargetElement = (el) => {
   if (!el) return;
@@ -53,25 +66,74 @@ const CampaignPage = ({
 }) => {
   const navigate = useNavigate();
   const [localProducts, setLocalProducts] = useState(products);
-  const [campaignMedia, setCampaignMedia] = useState(null);
+  const [campaignMedia, setCampaignMedia] = useState(() => readCachedCampaignMedia());
+  const [mediaResolved, setMediaResolved] = useState(() => Boolean(readCachedCampaignMedia()?.hero?.mediaUrl));
+  const [heroLoaded, setHeroLoaded] = useState(false);
+  const heroImgRef = useRef(null);
 
   useEffect(() => {
     document.title = 'KD-XX GALLERY STUDIO | Streetwear & Luxury Fashion';
   }, []);
 
   useEffect(() => {
-    // Fetch campaign media (video & showcase ads)
+    let active = true;
+    // Fetch campaign media (hero, video & showcase ads)
     getCampaignMedia()
       .then((res) => {
+        if (!active) return;
         const data = res?.data?.data || res?.data;
         if (res?.success && data) {
-          setCampaignMedia(data);
+          try {
+            localStorage.setItem(CAMPAIGN_MEDIA_CACHE_KEY, JSON.stringify(data));
+          } catch {
+            // Ignore storage quota errors
+          }
+
+          const nextType = data?.hero?.mediaType || 'image';
+          const nextUrl = data?.hero?.mediaUrl;
+
+          // Preload new hero image before swapping so there is zero flash or abrupt jump
+          if (nextType !== 'video' && nextUrl) {
+            const preloadImg = new Image();
+            preloadImg.onload = () => {
+              if (!active) return;
+              setCampaignMedia(data);
+              setMediaResolved(true);
+            };
+            preloadImg.onerror = () => {
+              if (!active) return;
+              setCampaignMedia(data);
+              setMediaResolved(true);
+            };
+            preloadImg.src = nextUrl;
+          } else {
+            setCampaignMedia(data);
+            setMediaResolved(true);
+          }
+        } else {
+          setMediaResolved(true);
         }
       })
       .catch((err) => {
         console.warn('Failed to load campaign media:', err);
+        if (active) setMediaResolved(true);
       });
+
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const heroMediaType = campaignMedia?.hero?.mediaType || 'image';
+  const heroMediaUrl = mediaResolved
+    ? (campaignMedia?.hero?.mediaUrl || (heroMediaType === 'video' ? '/campaign-hero.mp4' : '/campaign-hero.jpg'))
+    : null;
+
+  useEffect(() => {
+    if (heroImgRef.current && heroImgRef.current.complete && heroImgRef.current.naturalWidth > 0) {
+      setHeroLoaded(true);
+    }
+  }, [heroMediaUrl]);
 
   useEffect(() => {
     if (products && products.length > 0) {
@@ -150,23 +212,34 @@ const CampaignPage = ({
 
       {/* ── 1. Campaign Hero (Dynamic Image or Video from Admin) ── */}
       <section className="campaign-hero">
-        {campaignMedia?.hero?.mediaType === 'video' ? (
-          <video
-            src={campaignMedia?.hero?.mediaUrl || '/campaign-hero.mp4'}
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="campaign-hero__image campaign-hero__video"
-          />
-        ) : (
-          <img
-            src={campaignMedia?.hero?.mediaUrl || '/campaign-hero.jpg'}
-            alt="AMIRI — Beyond The Ordinary campaign"
-            className="campaign-hero__image"
-            loading="eager"
-            fetchPriority="high"
-          />
+        {heroMediaUrl && (
+          heroMediaType === 'video' ? (
+            <video
+              src={heroMediaUrl}
+              autoPlay
+              loop
+              muted
+              playsInline
+              onLoadedData={() => setHeroLoaded(true)}
+              className={`campaign-hero__image campaign-hero__video${heroLoaded ? ' is-loaded' : ''}`}
+            />
+          ) : (
+            <img
+              ref={heroImgRef}
+              src={heroMediaUrl}
+              alt="KD-XX Gallery — Beyond The Ordinary campaign"
+              className={`campaign-hero__image${heroLoaded ? ' is-loaded' : ''}`}
+              loading="eager"
+              fetchPriority="high"
+              onLoad={() => setHeroLoaded(true)}
+              onError={(e) => {
+                if (!e.currentTarget.src.endsWith('/campaign-hero.jpg')) {
+                  e.currentTarget.src = '/campaign-hero.jpg';
+                }
+                setHeroLoaded(true);
+              }}
+            />
+          )
         )}
 
         <div className="campaign-hero__overlay" />

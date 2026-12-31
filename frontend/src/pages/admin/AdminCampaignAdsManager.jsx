@@ -169,6 +169,11 @@ export default function AdminCampaignAdsManager() {
       }
       const res = await updateAdminCampaignMedia(currentToken, payload);
       if (res?.success) {
+        try {
+          localStorage.setItem('kdxx_campaign_media_cache_v1', JSON.stringify(res.data || payload));
+        } catch {
+          // Ignore storage quota errors
+        }
         setFeedback({ 
           type: 'success', 
           message: '✅ Đã lưu cấu hình quảng cáo & video Campaign thành công! Trang Campaign sẽ lập tức hiển thị nội dung mới.' 
