@@ -3207,19 +3207,22 @@
   color: #ffffff;
 }
 
-/* Desktop Sticky Quick-Buy Bar (docked below Header to never touch bottom Chat/Anywear pills) */
+/* Desktop Sticky Quick-Buy Bar (floating cleanly below Header with breathing space) */
 .detail-sticky-bar {
   position: fixed;
-  top: 66px;
-  left: 0;
-  right: 0;
+  top: 92px;
+  left: 24px;
+  right: 24px;
+  max-width: 1360px;
+  margin: 0 auto;
   z-index: 900;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(17, 16, 15, 0.12);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-  transform: translateY(-120%);
+  border: 1px solid rgba(17, 16, 15, 0.12);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.1);
+  transform: translateY(-24px);
   opacity: 0;
   pointer-events: none;
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
@@ -3232,9 +3235,8 @@
 }
 
 .detail-sticky-inner {
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: 10px 32px;
+  width: 100%;
+  padding: 11px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;

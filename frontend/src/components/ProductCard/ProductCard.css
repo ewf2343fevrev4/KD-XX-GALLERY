@@ -63,15 +63,15 @@
     transform: scale(1.05);
 }
 
-/* Top-left luxury badges */
+/* Top badges positioned beside wishlist button so they never collide with Anywear's top-left +Try-On pill */
 .product-card-badges {
     position: absolute;
-    top: 14px;
-    left: 14px;
+    top: 18px;
+    right: 62px;
     z-index: 9;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: 6px;
     pointer-events: none;
 }
@@ -444,6 +444,8 @@
     .product-card-badges {
         top: 8px;
         left: 8px;
+        right: auto;
+        align-items: flex-start;
     }
 
     .pc-badge {
